@@ -85,6 +85,9 @@ main.wrap{padding-top:clamp(36px,6vw,52px);padding-bottom:110px}
 .stp input.f{border:0;background:none;border-radius:0;padding:0;font-weight:600}
 .eff{display:flex;align-items:center;gap:8px}.eff .el{display:none;font-size:13px;color:var(--mute)}
 .pbw:empty{display:none}
+.ovl{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:0 0 14px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--field);border-left:4px solid var(--acc)}
+.ovl b{font-size:15px}.ovl p{margin:2px 0 0;font-size:13.5px;color:var(--mute);line-height:1.4}.ovl .btn{flex:none}
+.ovl.up{border-left-color:#5fd38d}.ovl.up b{color:#7fe0a5}.ovl.down{border-left-color:#e5a06b}.ovl.hold{border-left-color:var(--b2)}
 .dl{font-size:12.5px;font-weight:600;color:var(--mute)}.dl.up{color:#5fd38d}.dl.dn{color:#e5a06b}
 @media(max-width:600px){.srow{grid-template-columns:22px minmax(0,1.6fr) minmax(0,1fr) 30px;grid-template-areas:"n kg r x" ". e e ."}.srow.hd .eh{display:none}.eff .el{display:inline}}
 .srow .n{font-weight:600;color:var(--mute);text-align:center;position:relative}
@@ -150,7 +153,7 @@ td.r,th.r{text-align:right;white-space:nowrap}
   <section id="v-progress" hidden></section>
 
 <style>
-.rrow{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 90px 36px;gap:8px;align-items:center;margin-bottom:8px}
+.rrow{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 64px 76px 36px;gap:8px;align-items:center;margin-bottom:8px}
 .rrow.hd{font-size:13px;color:var(--mute);margin-bottom:4px}
 </style>
   <section id="v-routines" hidden></section>
@@ -203,7 +206,7 @@ const LIB=[
 const EQ=['Machine','Cable','Barbell','Dumbbell','Bodyweight'];
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
-const D={w:[],r:[]},cols={w:null,r:null};/* offline build: everything lives in this phone's local storage */
+const D={w:[],r:[]},cols={w:null,r:null};
 let mode='loading',view='log',draft=LS.get('gt-draft'),rEdit=null,cal=null,calSel=null,pEx=LS.get('gt-pex')||'',metric='top',armed=null,ro=null;
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2400)}
@@ -222,6 +225,25 @@ function names(){const m=new Map();for(const w of sorted())for(const e of w.ex||
 function fillList(){const all=[...names()];for(const[p]of LIB)if(!all.some(n=>key(n)===key(p)))all.push(p);$('#exlist').innerHTML=all.map(n=>`<option value="${esc(n)}">`).join('')}
 const setTxt=s=>`${kg(num(s.w))}kg × ${num(s.r)}`;
 
+/* ---------- PROGRESSIVE OVERLOAD ---------- */
+const DEF_RG=[8,12],STEP=5;
+function parseRg(v){const m=String(v||'').match(/(\d+)\s*(?:-|–|to)\s*(\d+)/);if(m){const a=+m[1],b=+m[2];return a>0&&b>0?[Math.min(a,b),Math.max(a,b)]:null}const n=parseInt(v);return n>0?[n,n]:null}
+const rgTxt=rg=>rg[0]===rg[1]?String(rg[0]):rg[0]+'–'+rg[1];
+function rgFor(n){const k=key(n);for(const r of D.r)for(const e of r.ex)if(key(e.n)===k&&e.rg)return e.rg;return DEF_RG}
+/* Double progression: build reps across the range at one weight; when every top set reaches
+   the top of the range without being rated hard, add 5kg and start again at the bottom. */
+function suggest(n,rg,excl){const h=hist(n,excl)[0];if(!h)return null;const sets=h.e.s.filter(x=>num(x.r)>0);if(!sets.length)return null;
+  const[lo,hi]=rg,w=Math.max(...sets.map(x=>num(x.w))),top=sets.filter(x=>num(x.w)===w),minR=Math.min(...top.map(x=>num(x.r))),
+    rated=top.filter(x=>x.d),hard=rated.length&&rated.some(x=>x.d===3),easy=rated.length&&rated.every(x=>x.d===1);
+  if(w<=0)return{w,r:Math.min(hi,minR+1),k:'reps',why:`Last time ${minR} reps — aim for ${Math.min(hi,minR+1)} on every set.`};
+  if(minR>=hi&&!hard)return{w:w+STEP,r:lo,k:'up',why:`You hit ${hi}+ reps on every set${easy?' and it felt easy':''}. Add ${STEP}kg and build back up from ${lo} reps.`};
+  if(minR>=hi)return{w,r:hi,k:'hold',why:`You reached ${hi} reps but rated it hard. Repeat ${kg(w)}kg × ${hi} until it feels manageable, then add weight.`};
+  if(minR<lo&&hard)return{w:Math.max(0,w-STEP),r:lo,k:'down',why:`${minR} reps at ${kg(w)}kg was below your ${rgTxt(rg)} range and felt hard. Drop ${STEP}kg and aim for ${lo}.`};
+  const add=easy?2:1,t=Math.min(hi,Math.max(minR+add,lo));
+  return{w,r:t,k:'reps',why:`Last time your lowest set was ${minR} reps at ${kg(w)}kg. Aim for ${t} on every set${easy?' — it felt easy, so push 2 more':''}.`}}
+function sugBox(sg,i){if(!sg)return'';const ic={up:'▲',down:'▼',hold:'■',reps:'+'}[sg.k];
+  return `<div class="ovl ${sg.k}"><div><b>${ic} Today: ${kg(sg.w)}kg × ${sg.r}</b><p>${esc(sg.why)}</p></div>${i===undefined?'':`<button class="btn sm" data-apply="${i}">Use</button>`}</div>`}
+
 /* ---------- LOG ---------- */
 const blank3=()=>Array.from({length:3},()=>({w:'',r:'',d:0}));
 function updPB(i,j){const e=draft.ex[i],el=$(`[data-pb="${i}.${j}"]`),h=hist(e.n,draft.id)[0];if(el)el.innerHTML=pbTag(e,e.s[j],bestW(e.n,draft.id),h&&h.e.s[j])}
@@ -229,7 +251,7 @@ function setF(f,i,j,v){const ex=draft.ex[i],old=ex.s[j][f];v=String(v);ex.s[j][f
   if(j===0)ex.s.forEach((o,k)=>{if(k>0&&(o[f]===''||o[f]===old)){o[f]=v;const x=$(`[data-${f}="${i}.${k}"]`);if(x)x.value=v;updPB(i,k)}});saveDraft()}
 const setW=(i,j,v)=>setF('w',i,j,v);
 function startW(rid){const r=D.r.find(x=>x.id===rid);
-  draft={id:uid('w'),date:today(),name:r?r.name:'',rid:r?r.id:'',ex:r?r.ex.map(e=>{const h=hist(e.n)[0];const n=Math.max(num(e.sets)||3,h?h.e.s.length:0);return{n:e.n,s:Array.from({length:n},(_,j)=>{const l=h&&(h.e.s[j]||h.e.s[h.e.s.length-1]);return{w:l&&num(l.w)>0?kg(num(l.w)):'',r:'',d:0}})}}):[{n:'',s:blank3()}]};
+  draft={id:uid('w'),date:today(),name:r?r.name:'',rid:r?r.id:'',ex:r?r.ex.map(e=>{const rg=e.rg||DEF_RG,h=hist(e.n)[0],sg=suggest(e.n,rg),n=Math.max(num(e.sets)||3,h?h.e.s.length:0);return{n:e.n,rg,s:Array.from({length:n},(_,j)=>{const l=h&&(h.e.s[j]||h.e.s[h.e.s.length-1]);const w=sg&&sg.w>0?sg.w:l&&num(l.w)>0?num(l.w):0;return{w:w?kg(w):'',r:'',d:0}})}}):[{n:'',s:blank3()}]};
   saveDraft();render()}
 function renderLog(){const v=$('#v-log');
   if(!draft){const last=sorted()[0];
@@ -245,11 +267,12 @@ function renderLog(){const v=$('#v-log');
   ${d.ex.map((e,i)=>exCard(e,i)).join('')}
   <button class="btn" data-addex style="width:100%">+ Add exercise</button>
   <div class="acts"><button class="btn pri" data-savew>Save workout</button><button class="btn" data-saver>${D.r.some(r=>key(r.name)===key(d.name)&&d.name.trim())?"Update routine":"Save as routine"}</button><button class="btn" data-discard>${armed==='discard'?'Tap again to discard':'Discard'}</button></div>`}
-function exCard(e,i){const h=hist(e.n,draft.id)[0],best=bestW(e.n,draft.id);
+function exCard(e,i){const h=hist(e.n,draft.id)[0],best=bestW(e.n,draft.id),sg=e.n.trim()?suggest(e.n,e.rg||rgFor(e.n),draft.id):null;
   return `<div class="card ex" data-i="${i}"><div class="exh"><input class="f" autocomplete="off" data-exn="${i}" placeholder="Exercise" value="${esc(e.n)}" aria-label="Exercise name"><button class="x" data-rmex="${i}" aria-label="Remove exercise">×</button></div>
   ${h?`<div class="last mute"><span>Last (${esc(fmtD(h.w.date,{day:'numeric',month:'short'}))}): ${esc(h.e.s.map(setTxt).join(', '))}</span>${best?`<span>Best: ${kg(best)}kg</span>`:''}<button class="lk" data-copy="${i}">Use last time’s numbers</button></div>`:'<div class="last mute">'+(e.n.trim()?'First time logging this one':'')+'</div>'}
+  ${sugBox(sg,i)}
   <div class="srow hd"><span class="n">Set</span><span class="kh">kg (±5)</span><span class="rp">Reps</span><span class="eff eh">Effort</span><span class="xh"></span></div>
-  ${e.s.map((s,j)=>{const ph=h&&h.e.s[j]||{};return `<div class="srow"><span class="n">${j+1}</span>
+  ${e.s.map((s,j)=>{const l=h&&h.e.s[j]||{},ph=sg?{w:kg(sg.w),r:sg.r}:l;return `<div class="srow"><span class="n">${j+1}</span>
    <div class="stp"><button type="button" data-step="${i}.${j}.-5" aria-label="Set ${j+1}: minus 5 kg">−</button><input class="f" inputmode="decimal" data-w="${i}.${j}" value="${esc(s.w)}" placeholder="${esc(ph.w??'')}" aria-label="Set ${j+1} weight in kg"><button type="button" data-step="${i}.${j}.5" aria-label="Set ${j+1}: plus 5 kg">+</button></div>
    <input class="f rp" inputmode="numeric" data-r="${i}.${j}" value="${esc(s.r)}" placeholder="${esc(ph.r??'')}" aria-label="Set ${j+1} reps">
    <div class="eff"><span class="el">Effort</span><div class="seg" role="group" aria-label="Set ${j+1} effort">${[1,2,3].map(n=>`<button class="d${n}" data-d="${i}.${j}.${n}" aria-pressed="${s.d===n}" title="${DIFF[n]}">${n}</button>`).join('')}</div></div>
@@ -259,7 +282,7 @@ function exCard(e,i){const h=hist(e.n,draft.id)[0],best=bestW(e.n,draft.id);
 function pbTag(e,s,best,ls){const w=num(s.w),out=[];if(e.n.trim()&&num(s.r)>0&&w>0&&best>0&&w>best)out.push(`<span class="pb">NEW PB</span>`);
   if(ls&&w>0&&num(ls.w)>0){const dl=Math.round((w-num(ls.w))*10)/10;out.push(dl>0?`<span class="dl up">▲ +${kg(dl)}kg vs last</span>`:dl<0?`<span class="dl dn">▼ ${kg(dl)}kg vs last</span>`:`<span class="dl">Same as last (${kg(w)}kg × ${num(ls.r)})</span>`)}return out.join(' ')}
 function saveAsRoutine(){const d=draft,name=d.name.trim();if(!name){toast('Give the workout a name first');const n=$('#wname');if(n)n.focus();return}
-  const ex=d.ex.filter(e=>e.n.trim()).map(e=>({n:e.n.trim(),sets:Math.max(1,e.s.length)}));if(!ex.length){toast('Add an exercise first');return}
+  const ex=d.ex.filter(e=>e.n.trim()).map(e=>({n:e.n.trim(),sets:Math.max(1,e.s.length),rg:e.rg||rgFor(e.n)}));if(!ex.length){toast('Add an exercise first');return}
   const ex0=D.r.find(r=>key(r.name)===key(name));put('r',{id:ex0?ex0.id:uid('r'),name,ex});d.rid=ex0?ex0.id:d.rid;saveDraft();toast(ex0?'Routine updated':'Saved as a routine')}
 function finishW(){const d=draft;
   const ex=d.ex.map(e=>({n:e.n.trim(),s:e.s.filter(s=>num(s.r)>0).map(s=>({w:num(s.w),r:num(s.r),d:s.d||0}))})).filter(e=>e.n&&e.s.length);
@@ -307,6 +330,7 @@ function renderProgress(){const v=$('#v-progress'),ns=names();
   <div class="stat"><small>Change since first</small><b>${ch>0?'+':''}${kg(ch)}kg</b></div>
   <div class="stat"><small>Sessions</small><b>${sr.length}</b></div></div>
   <div class="fig"><svg id="chart" role="img" aria-label="${esc(pEx)} ${metric==='top'?'top weight':'estimated one-rep max'} over time"></svg></div>
+  ${sugBox(suggest(pEx,rgFor(pEx)))}
   <p class="mute" style="font-size:13px;margin:14px 0 0">Est. 1-rep max uses the Epley formula (weight × (1 + reps ÷ 30)), so sets at different reps can be compared.</p></div>
   <div class="card"><div class="ph"><div><h3>Personal bests</h3><p>Your heaviest set for every exercise</p></div></div>
   <table class="stack"><thead><tr><th>Exercise</th><th class="r">Best set</th><th class="r">Est. 1RM</th><th>Date</th></tr></thead><tbody>
@@ -330,13 +354,13 @@ function draw(s,sr,val){const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
 function renderRoutines(){const v=$('#v-routines');
   if(rEdit){v.innerHTML=`<div class="sec-h"><h2>${D.r.some(r=>r.id===rEdit.id)?'Edit routine':'New routine'}</h2></div>
     <div class="card"><input class="f nm" id="rname" style="font-family:Roboto,system-ui,sans-serif;font-size:20px;font-weight:600;margin-bottom:14px" placeholder="Routine name, e.g. Back & Biceps" value="${esc(rEdit.name)}" aria-label="Routine name">
-    <div class="rrow hd"><span>Exercise</span><span>Sets</span><span></span></div>
-    ${rEdit.ex.map((e,i)=>`<div class="rrow"><input class="f" autocomplete="off" data-rn="${i}" value="${esc(e.n)}" placeholder="Exercise" aria-label="Exercise ${i+1}"><input class="f" inputmode="numeric" data-rs="${i}" value="${esc(e.sets)}" aria-label="Sets for exercise ${i+1}" style="text-align:center"><button class="x" data-rrm="${i}" aria-label="Remove exercise">×</button></div>`).join('')}
+    <div class="rrow hd"><span>Exercise</span><span>Sets</span><span>Rep range</span><span></span></div>
+    ${rEdit.ex.map((e,i)=>`<div class="rrow"><input class="f" autocomplete="off" data-rn="${i}" value="${esc(e.n)}" placeholder="Exercise" aria-label="Exercise ${i+1}"><input class="f" inputmode="numeric" data-rs="${i}" value="${esc(e.sets)}" aria-label="Sets for exercise ${i+1}" style="text-align:center"><input class="f" data-rg="${i}" value="${esc(e.rgs??rgTxt(e.rg||DEF_RG))}" placeholder="8-12" aria-label="Rep range for exercise ${i+1}" style="text-align:center;padding:0 4px"><button class="x" data-rrm="${i}" aria-label="Remove exercise">×</button></div>`).join('')}
     <button class="btn sm" data-radd>+ Add exercise</button>
     <div class="acts"><button class="btn pri" data-rsave>Save routine</button><button class="btn" data-rcancel>Cancel</button></div></div>`;return}
   v.innerHTML=`<div class="sec-h"><h2>Routines</h2><button class="btn pri" data-rnew>+ New routine</button></div>
   <div class="stack-g">${D.r.length?[...D.r].sort((a,b)=>a.name.localeCompare(b.name)).map(r=>`<div class="card wcard"><h3>${esc(r.name)}</h3><div class="meta">${r.ex.length} exercise${r.ex.length===1?"":"s"}</div>
-   ${r.ex.map(e=>`<div class="wex">${esc(e.n)} <span class="mute">· ${num(e.sets)||3} sets</span></div>`).join('')}
+   ${r.ex.map(e=>`<div class="wex">${esc(e.n)} <span class="mute">· ${num(e.sets)||3} sets · ${rgTxt(e.rg||DEF_RG)} reps</span></div>`).join('')}
    <div class="row-acts"><button class="btn sm pri" data-rstart="${esc(r.id)}">Start</button><button class="btn sm" data-redit="${esc(r.id)}">Edit</button><button class="btn sm" data-rdel="${esc(r.id)}">${armed==='r'+r.id?'Tap again to delete':'Delete'}</button></div></div>`).join(''):
    `<div class="empty">No routines yet. Create one for each training day — for example “Back &amp; Biceps” with lat pulldown, rows and curls.</div>`}</div>`}
 
@@ -354,7 +378,7 @@ document.addEventListener('input',ev=>{const t=ev.target,d=t.dataset;if(t===sugI
     if(d.exn!==undefined)draft.ex[+d.exn].n=t.value;
     if(d.w){const[i,j]=ij(d.w);setW(i,j,t.value)}if(d.r){const[i,j]=ij(d.r);setF('r',i,j,t.value)}
     saveDraft()}
-  if(rEdit){if(t.id==='rname')rEdit.name=t.value;if(d.rn!==undefined)rEdit.ex[+d.rn].n=t.value;if(d.rs!==undefined)rEdit.ex[+d.rs].sets=t.value}
+  if(rEdit){if(t.id==='rname')rEdit.name=t.value;if(d.rn!==undefined)rEdit.ex[+d.rn].n=t.value;if(d.rs!==undefined)rEdit.ex[+d.rs].sets=t.value;if(d.rg!==undefined)rEdit.ex[+d.rg].rgs=t.value}
   if(t.id==='pex'){pEx=t.value;LS.set('gt-pex',pEx);render()}});
 document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.exn===undefined||!draft)return;const i=+t.dataset.exn;
   setTimeout(()=>{const c=document.querySelector(`.ex[data-i="${i}"]`);if(!c||!draft.ex[i])return;const a=document.activeElement,sel=a&&a.dataset&&c.contains(a)?Object.entries(a.dataset)[0]:null;
@@ -368,6 +392,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
   else if(d.rms!==undefined){const[i,j]=ij(d.rms);draft.ex[i].s.splice(j,1);saveDraft();render()}
   else if(d.d){const[i,j,n]=ij(d.d),s=draft.ex[i].s[j];s.d=s.d===n?0:n;saveDraft();b.parentNode.querySelectorAll('button').forEach((x,k)=>x.setAttribute('aria-pressed',s.d===k+1))}
   else if(d.copy!==undefined){const i=+d.copy,h=hist(draft.ex[i].n,draft.id)[0];if(h){draft.ex[i].s=h.e.s.map(s=>({w:String(s.w),r:String(s.r),d:0}));saveDraft();render()}}
+  else if(d.apply!==undefined){const i=+d.apply,e=draft.ex[i],sg=suggest(e.n,e.rg||rgFor(e.n),draft.id);if(sg){e.s.forEach(x=>{x.w=kg(sg.w)});saveDraft();const c=document.querySelector(`.ex[data-i="${i}"]`);if(c)c.outerHTML=exCard(e,i);toast(`Set to ${kg(sg.w)}kg — aim for ${sg.r} reps`)}}
   else if(d.savew!==undefined)finishW();
   else if(d.saver!==undefined)saveAsRoutine();
   else if(d.discard!==undefined){if(prev==='discard'){draft=null;saveDraft();render()}else{armed='discard';render()}}
@@ -377,12 +402,12 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
   else if(d.edit){const w=D.w.find(x=>x.id===d.edit);if(w){if(draft&&draft.id!==w.id&&!confirmSwap())return;draft=JSON.parse(JSON.stringify(w));draft.ex.forEach(e=>e.s.forEach(s=>{s.w=String(s.w);s.r=String(s.r)}));saveDraft();location.hash='log'}}
   else if(d.delw){if(prev==='w'+d.delw){del('w',d.delw);toast('Workout deleted')}else{armed='w'+d.delw;render()}}
   else if(d.m){metric=d.m;render()}
-  else if(d.rnew!==undefined){rEdit={id:uid('r'),name:'',ex:[{n:'',sets:3}]};render()}
+  else if(d.rnew!==undefined){rEdit={id:uid('r'),name:'',ex:[{n:'',sets:3,rg:DEF_RG}]};render()}
   else if(d.redit){rEdit=JSON.parse(JSON.stringify(D.r.find(r=>r.id===d.redit)));render()}
-  else if(d.radd!==undefined){rEdit.ex.push({n:'',sets:3});render();const ins=document.querySelectorAll('[data-rn]');ins[ins.length-1].focus()}
+  else if(d.radd!==undefined){rEdit.ex.push({n:'',sets:3,rg:DEF_RG});render();const ins=document.querySelectorAll('[data-rn]');ins[ins.length-1].focus()}
   else if(d.rrm!==undefined){rEdit.ex.splice(+d.rrm,1);render()}
   else if(d.rcancel!==undefined){rEdit=null;render()}
-  else if(d.rsave!==undefined){const ex=rEdit.ex.map(e=>({n:e.n.trim(),sets:Math.max(1,Math.min(20,num(e.sets)||3))})).filter(e=>e.n);if(!rEdit.name.trim()){toast('Give the routine a name');return}put('r',{id:rEdit.id,name:rEdit.name.trim(),ex});rEdit=null;toast('Routine saved');render()}
+  else if(d.rsave!==undefined){const ex=rEdit.ex.map(e=>({n:e.n.trim(),sets:Math.max(1,Math.min(20,num(e.sets)||3)),rg:(e.rgs!==undefined?parseRg(e.rgs):e.rg)||DEF_RG})).filter(e=>e.n);if(!rEdit.name.trim()){toast('Give the routine a name');return}put('r',{id:rEdit.id,name:rEdit.name.trim(),ex});rEdit=null;toast('Routine saved');render()}
   else if(d.rstart){if(draft&&!confirmSwap())return;startW(d.rstart);location.hash='log'}
   else if(d.rdel){if(prev==='r'+d.rdel){del('r',d.rdel);toast('Routine deleted')}else{armed='r'+d.rdel;render()}}
   if(prev&&!armed&&!(d.discard!==undefined||d.delw||d.rdel))render()});
