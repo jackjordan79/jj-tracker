@@ -1,0 +1,44 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.jj.tracker'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.jj.tracker'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+
+    // A fixed signing key, so every new build installs over the old one
+    // and keeps the workouts saved on the phone.
+    signingConfigs {
+        jj {
+            storeFile file('jj-tracker.keystore')
+            storePassword 'jjtracker'
+            keyAlias 'jj'
+            keyPassword 'jjtracker'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.jj
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}
