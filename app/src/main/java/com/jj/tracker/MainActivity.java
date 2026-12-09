@@ -1,6 +1,7 @@
 package com.jj.tracker;
 
 import android.app.Activity;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.webkit.WebResourceRequest;
@@ -16,7 +17,10 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         web = new WebView(this);
-        web.setBackgroundColor(Color.parseColor("#140D09"));
+        boolean night = (getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        // Matches the page so there is no flash while it loads.
+        web.setBackgroundColor(Color.parseColor(night ? "#140D09" : "#F4F4F5"));
         web.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
 
         WebSettings s = web.getSettings();
