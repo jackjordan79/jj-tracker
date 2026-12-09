@@ -172,6 +172,28 @@ td.r,th.r{text-align:right;white-space:nowrap}
 .sg-c button{flex:none;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:13px;font-weight:600;cursor:pointer;color:var(--mute)}
 .sg-c button[aria-pressed=true]{background:var(--acc);color:var(--on);border-color:var(--acc)}
 </style>
+<style>
+.lbbtn{flex:none;height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--acc);font-weight:700;font-size:14px;cursor:pointer}
+.lbbtn:hover{border-color:var(--acc)}
+#lbs{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
+#lbs[hidden]{display:none}
+.sheet{width:100%;max-width:560px;background:var(--raise);border:1px solid var(--line);border-bottom:0;border-radius:24px 24px 0 0;padding:20px 20px calc(22px + env(safe-area-inset-bottom));display:grid;gap:14px;animation:shUp .22s ease-out;box-shadow:0 -20px 50px rgba(0,0,0,.5)}
+@keyframes shUp{from{transform:translateY(40px);opacity:0}}
+.sh-h{display:flex;justify-content:space-between;align-items:center}.sh-h h3{font-size:20px}.sh-h p{margin:2px 0 0;font-size:14px;color:var(--mute)}
+.lbin{position:relative}.lbin input{height:60px;font-size:28px;font-weight:600;padding:0 52px 0 16px}
+.lbin span{position:absolute;right:16px;top:50%;transform:translateY(-50%);color:var(--mute);font-weight:600}
+.lbout{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+#lbkg{font-size:clamp(32px,9vw,40px);font-weight:700;color:var(--acc);letter-spacing:-.02em;white-space:nowrap}
+#lbr{font-size:14px;color:var(--mute)}
+.sheet .btn{width:100%;min-height:50px}
+</style>
+<div id="lbs" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="lbsT">
+  <div class="sh-h"><div><h3 id="lbsT">lb → kg</h3><p id="lbfor"></p></div><button class="x" data-lbclose aria-label="Close converter">×</button></div>
+  <div class="lbin"><input class="f" id="lbv" inputmode="decimal" placeholder="Pounds, e.g. 100" aria-label="Weight in pounds"><span>lb</span></div>
+  <div class="lbout"><b id="lbkg">0 kg</b><span id="lbr"></span></div>
+  <button class="btn pri" data-lbuse="x" id="lbx">Use exact weight</button>
+  <button class="btn" data-lbuse="r" id="lbrb">Use rounded weight</button>
+</div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -186,7 +208,7 @@ const parseD=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y
 const fmtD=(s,o)=>parseD(s).toLocaleDateString(undefined,o||{weekday:'short',day:'numeric',month:'short',year:'numeric'});
 const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:0};
-const kg=n=>(Math.round(n*10)/10).toString();
+const kg=n=>(Math.round(n*100)/100).toString();
 const e1rm=(w,r)=>r<=1?w:w*(1+r/30);
 const key=n=>String(n||'').trim().toLowerCase();
 const DIFF=['','Easy','Medium','Hard'];
@@ -224,6 +246,21 @@ function bestW(n,excl){let b=0;for(const h of hist(n,excl))for(const s of h.e.s)
 function names(){const m=new Map();for(const w of sorted())for(const e of w.ex||[]){const k=key(e.n);if(k&&!m.has(k))m.set(k,e.n.trim())}return[...m.values()]}
 function fillList(){const all=[...names()];for(const[p]of LIB)if(!all.some(n=>key(n)===key(p)))all.push(p);$('#exlist').innerHTML=all.map(n=>`<option value="${esc(n)}">`).join('')}
 const setTxt=s=>`${kg(num(s.w))}kg × ${num(s.r)}`;
+
+/* ---------- LB → KG CONVERTER ---------- */
+const LB=0.45359237;let lbIdx=-1;
+function lbVals(){const lb=num($('#lbv').value),x=Math.round(lb*LB*100)/100,r=Math.round(lb*LB/STEP)*STEP;return{lb,x,r}}
+function lbUpd(){const{lb,x,r}=lbVals();$('#lbkg').textContent=kg(x)+' kg';$('#lbr').textContent=lb>0?`≈ ${kg(r)} kg to the nearest ${STEP}kg`:'';
+  $('#lbx').textContent=lb>0?`Use ${kg(x)}kg for every set`:'Use exact weight';$('#lbrb').textContent=lb>0?`Use rounded ${kg(r)}kg`:'Use rounded weight'}
+function lbOpen(i){lbIdx=i;const e=draft&&draft.ex[i];$('#lbfor').textContent=e&&e.n.trim()?e.n.trim():'This exercise';$('#lbs').hidden=false;lbUpd();const v=$('#lbv');v.focus();v.select()}
+function lbClose(){$('#lbs').hidden=true;lbIdx=-1}
+function lbUse(which){const{lb,x,r}=lbVals();if(!(lb>0)){toast('Enter a weight in pounds first');$('#lbv').focus();return}
+  const v=which==='r'?r:x,i=lbIdx,e=draft&&draft.ex[i];lbClose();if(!e)return;e.s.forEach(o=>{o.w=kg(v)});saveDraft();
+  const c=document.querySelector(`.ex[data-i="${i}"]`);if(c)c.outerHTML=exCard(e,i);toast(`${kg(lb)} lb → ${kg(v)}kg on every set`)}
+$('#lbv').addEventListener('input',lbUpd);
+$('#lbv').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();lbUse('x')}});
+$('#lbs').addEventListener('click',e=>{if(e.target.id==='lbs')lbClose()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#lbs').hidden)lbClose()});
 
 /* ---------- PROGRESSIVE OVERLOAD ---------- */
 const DEF_RG=[8,12],STEP=5;
@@ -268,7 +305,7 @@ function renderLog(){const v=$('#v-log');
   <button class="btn" data-addex style="width:100%">+ Add exercise</button>
   <div class="acts"><button class="btn pri" data-savew>Save workout</button><button class="btn" data-saver>${D.r.some(r=>key(r.name)===key(d.name)&&d.name.trim())?"Update routine":"Save as routine"}</button><button class="btn" data-discard>${armed==='discard'?'Tap again to discard':'Discard'}</button></div>`}
 function exCard(e,i){const h=hist(e.n,draft.id)[0],best=bestW(e.n,draft.id),sg=e.n.trim()?suggest(e.n,e.rg||rgFor(e.n),draft.id):null;
-  return `<div class="card ex" data-i="${i}"><div class="exh"><input class="f" autocomplete="off" data-exn="${i}" placeholder="Exercise" value="${esc(e.n)}" aria-label="Exercise name"><button class="x" data-rmex="${i}" aria-label="Remove exercise">×</button></div>
+  return `<div class="card ex" data-i="${i}"><div class="exh"><input class="f" autocomplete="off" data-exn="${i}" placeholder="Exercise" value="${esc(e.n)}" aria-label="Exercise name"><button class="lbbtn" data-lbopen="${i}" aria-label="Convert pounds to kg">lb</button><button class="x" data-rmex="${i}" aria-label="Remove exercise">×</button></div>
   ${h?`<div class="last mute"><span>Last (${esc(fmtD(h.w.date,{day:'numeric',month:'short'}))}): ${esc(h.e.s.map(setTxt).join(', '))}</span>${best?`<span>Best: ${kg(best)}kg</span>`:''}<button class="lk" data-copy="${i}">Use last time’s numbers</button></div>`:'<div class="last mute">'+(e.n.trim()?'First time logging this one':'')+'</div>'}
   ${sugBox(sg,i)}
   <div class="srow hd"><span class="n">Set</span><span class="kh">kg (±5)</span><span class="rp">Reps</span><span class="eff eh">Effort</span><span class="xh"></span></div>
@@ -383,7 +420,7 @@ document.addEventListener('input',ev=>{const t=ev.target,d=t.dataset;if(t===sugI
 document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.exn===undefined||!draft)return;const i=+t.dataset.exn;
   setTimeout(()=>{const c=document.querySelector(`.ex[data-i="${i}"]`);if(!c||!draft.ex[i])return;const a=document.activeElement,sel=a&&a.dataset&&c.contains(a)?Object.entries(a.dataset)[0]:null;
     c.outerHTML=exCard(draft.ex[i],i);fillList();if(sel){const n=document.querySelector(`[data-${sel[0]}="${sel[1]}"]`);if(n)n.focus()}},0)});
-document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;if(d.eq){sugEq=sugEq===d.eq?'':d.eq;renderSug();return}if(d.sg){pickSug(+d.sg);return}const prev=armed;armed=null;
+document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;if(d.lbopen!==undefined){lbOpen(+d.lbopen);return}if(d.lbclose!==undefined){lbClose();return}if(d.lbuse){lbUse(d.lbuse);return}if(d.eq){sugEq=sugEq===d.eq?'':d.eq;renderSug();return}if(d.sg){pickSug(+d.sg);return}const prev=armed;armed=null;
   if(d.start!==undefined)startW(d.start);
   else if(d.step){const[i,j,dl]=ij(d.step),s=draft.ex[i].s[j],inp=$(`[data-w="${i}.${j}"]`);const base=s.w!==''?num(s.w):num(inp&&inp.placeholder);setW(i,j,kg(Math.max(0,base+dl)))}
   else if(d.addex!==undefined){draft.ex.push({n:'',s:blank3()});saveDraft();render();const ins=document.querySelectorAll('[data-exn]');ins[ins.length-1].focus()}
