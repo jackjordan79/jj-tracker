@@ -66,6 +66,16 @@ main.wrap{padding-top:clamp(36px,6vw,52px);padding-bottom:110px}
 .rbtn:active{transform:scale(.99)}
 .rbtn b{font-family:Roboto,system-ui,sans-serif;font-size:18px;font-weight:600;display:block;margin-bottom:2px}
 .rbtn:hover{border-color:var(--mute)}
+.rt{display:grid;gap:2px;min-width:0}.rt small{color:var(--mute);font-size:14px}
+.rc{border:1px solid var(--line);border-radius:20px;background:var(--card);overflow:hidden;box-shadow:0 10px 30px var(--sh)}
+.rhead{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:66px;padding:16px 22px;border:0;background:linear-gradient(180deg,var(--raise),var(--card));cursor:pointer;text-align:left}
+.rhead b{font-size:18px;font-weight:600;overflow-wrap:anywhere}
+.chev{flex:none;font-size:26px;line-height:1;color:var(--mute);transition:transform .2s}
+.rc.open .chev{transform:rotate(90deg);color:var(--acc)}
+.rbody{padding:2px 22px 20px;border-top:1px solid var(--line)}
+.rex{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.rex span{overflow-wrap:anywhere}.rex small{color:var(--mute);font-size:13.5px;white-space:nowrap}
+.rbody .row-acts{flex-wrap:wrap;margin-top:16px}
 .empty{padding:40px 20px;text-align:center;border:1.5px dashed var(--line);border-radius:14px;color:var(--mute)}
 .whead{display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:10px;margin-bottom:14px}
 .whead input.nm{font-family:Roboto,system-ui,sans-serif;font-size:20px;font-weight:600}
@@ -284,6 +294,13 @@ function suggest(n,rg,excl){const h=hist(n,excl)[0];if(!h)return null;const sets
 function sugBox(sg,i){if(!sg)return'';const ic={up:'▲',down:'▼',hold:'■',reps:'+'}[sg.k];
   return `<div class="ovl ${sg.k}"><div><b>${ic} Today: ${kg(sg.w)}kg × ${sg.r}</b><p>${esc(sg.why)}</p></div>${i===undefined?'':`<button class="btn sm" data-apply="${i}">Use</button>`}</div>`}
 
+/* ---------- ROUTINE CARDS (tap to expand) ---------- */
+const openR=new Set();
+function rCard(r){const o=openR.has(view+':'+r.id),n=r.ex.length;
+  return `<div class="rc${o?' open':''}"><button class="rhead" data-rtog="${esc(r.id)}" aria-expanded="${o}"><b>${esc(r.name)}</b><span class="chev" aria-hidden="true">›</span></button>
+  ${o?`<div class="rbody">${n?r.ex.map(e=>`<div class="rex"><span>${esc(e.n)}</span><small>${num(e.sets)||3} sets · ${rgTxt(e.rg||DEF_RG)} reps</small></div>`).join(''):'<p class="mute">No exercises yet</p>'}
+  <div class="row-acts"><button class="btn sm pri" data-rstart="${esc(r.id)}">Start workout</button><button class="btn sm" data-redit="${esc(r.id)}">Edit</button><button class="btn sm" data-rdel="${esc(r.id)}">${armed==='r'+r.id?'Tap again to delete':'Delete'}</button></div></div>`:''}</div>`}
+
 /* ---------- LOG ---------- */
 const blank3=()=>Array.from({length:3},()=>({w:'',r:'',d:0}));
 function updPB(i,j){const e=draft.ex[i],el=$(`[data-pb="${i}.${j}"]`),h=hist(e.n,draft.id)[0];if(el)el.innerHTML=pbTag(e,e.s[j],bestW(e.n,draft.id),h&&h.e.s[j])}
@@ -296,8 +313,8 @@ function startW(rid){const r=D.r.find(x=>x.id===rid);
 function renderLog(){const v=$('#v-log');
   if(!draft){const last=sorted()[0];
     v.innerHTML=`<div class="sec-h"><h2>Start a workout</h2><span class="mute">${esc(fmtD(today(),{weekday:'long',day:'numeric',month:'long'}))}</span></div>
-    <div class="stack-g">${D.r.map(r=>`<button class="rbtn" data-start="${esc(r.id)}"><b>${esc(r.name)}</b><span class="mute">${esc(r.ex.map(e=>e.n).join(' · ')||'No exercises yet')}</span></button>`).join('')}
-    <button class="rbtn" data-start=""><b>Empty workout</b><span class="mute">Add exercises as you go</span></button>
+    <div class="stack-g">${D.r.map(rCard).join('')}
+    <button class="rbtn" data-start=""><span class="rt"><b>Empty workout</b><small>Add exercises as you go</small></span></button>
     ${D.r.length?'':`<p class="mute" style="margin:0">Tip: save your usual days (like Back &amp; Biceps) in <a href="#routines">Routines</a> to start them in one tap.</p>`}
     ${last?`<div class="card"><small class="mute">Last workout</small><h3 style="font-size:19px">${esc(last.name||'Workout')}</h3><span class="mute">${esc(fmtD(last.date))} · ${last.ex.length} exercises</span></div>`:''}</div>`;return}
   const d=draft,editing=D.w.some(w=>w.id===d.id);
@@ -399,9 +416,7 @@ function renderRoutines(){const v=$('#v-routines');
     <button class="btn sm" data-radd>+ Add exercise</button>
     <div class="acts"><button class="btn pri" data-rsave>Save routine</button><button class="btn" data-rcancel>Cancel</button></div></div>`;return}
   v.innerHTML=`<div class="sec-h"><h2>Routines</h2><button class="btn pri" data-rnew>+ New routine</button></div>
-  <div class="stack-g">${D.r.length?[...D.r].sort((a,b)=>a.name.localeCompare(b.name)).map(r=>`<div class="card wcard"><h3>${esc(r.name)}</h3><div class="meta">${r.ex.length} exercise${r.ex.length===1?"":"s"}</div>
-   ${r.ex.map(e=>`<div class="wex">${esc(e.n)} <span class="mute">· ${num(e.sets)||3} sets · ${rgTxt(e.rg||DEF_RG)} reps</span></div>`).join('')}
-   <div class="row-acts"><button class="btn sm pri" data-rstart="${esc(r.id)}">Start</button><button class="btn sm" data-redit="${esc(r.id)}">Edit</button><button class="btn sm" data-rdel="${esc(r.id)}">${armed==='r'+r.id?'Tap again to delete':'Delete'}</button></div></div>`).join(''):
+  <div class="stack-g">${D.r.length?[...D.r].sort((a,b)=>a.name.localeCompare(b.name)).map(rCard).join(''):
    `<div class="empty">No routines yet. Create one for each training day — for example “Back &amp; Biceps” with lat pulldown, rows and curls.</div>`}</div>`}
 
 /* ---------- ROUTING & RENDER ---------- */
@@ -443,7 +458,8 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
   else if(d.delw){if(prev==='w'+d.delw){del('w',d.delw);toast('Workout deleted')}else{armed='w'+d.delw;render()}}
   else if(d.m){metric=d.m;render()}
   else if(d.rnew!==undefined){rEdit={id:uid('r'),name:'',ex:[{n:'',sets:3,rg:DEF_RG}]};render()}
-  else if(d.redit){rEdit=JSON.parse(JSON.stringify(D.r.find(r=>r.id===d.redit)));render()}
+  else if(d.rtog){const k=view+':'+d.rtog;openR.has(k)?openR.delete(k):openR.add(k);render()}
+  else if(d.redit){rEdit=JSON.parse(JSON.stringify(D.r.find(r=>r.id===d.redit)));if(view!=='routines')location.hash='routines';else render()}
   else if(d.radd!==undefined){rEdit.ex.push({n:'',sets:3,rg:DEF_RG});render();const ins=document.querySelectorAll('[data-rn]');ins[ins.length-1].focus()}
   else if(d.rrm!==undefined){rEdit.ex.splice(+d.rrm,1);render()}
   else if(d.rcancel!==undefined){rEdit=null;render()}
