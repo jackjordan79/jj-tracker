@@ -10,17 +10,23 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.drawable.Icon;
 import android.os.Build;
+import android.os.SystemClock;
+import android.view.View;
+import android.widget.RemoteViews;
 
 import org.json.JSONObject;
 
 /**
- * Rest timer that keeps running outside the app: a live countdown in the notification
- * bar and on the lock screen, and an exact alarm that buzzes when the rest is over.
+ * Rest timer that keeps running outside the app.
+ * Two looks: "big" (Clock-style: logo, large countdown, pill buttons) or "live"
+ * (Android 16+ Live Update: countdown chip in the status bar, top of the lock screen).
+ * An exact alarm buzzes when the rest is over.
  */
 public final class RestTimer {
     static final String ACTION_DONE = "com.jj.tracker.REST_DONE";
     static final String ACTION_PLUS = "com.jj.tracker.REST_PLUS";
     static final String ACTION_SKIP = "com.jj.tracker.REST_SKIP";
+    static final String ACTION_DISMISS = "com.jj.tracker.REST_DISMISS";
     private static final String CH_LIVE = "rest_live";
     private static final String CH_DONE = "rest_done";
     private static final int NOTIF_ID = 7001;
@@ -56,6 +62,11 @@ public final class RestTimer {
         return c.getSystemService(NotificationManager.class).areNotificationsEnabled();
     }
 
+    /** Live Updates exist from Android 16 (API 36). */
+    private static boolean liveSupported() {
+        return Build.VERSION.SDK_INT >= 36;
+    }
+
     private static PendingIntent broadcast(Context c, String action, int code) {
         Intent i = new Intent(c, RestReceiver.class).setAction(action);
         return PendingIntent.getBroadcast(c, code, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
@@ -66,15 +77,16 @@ public final class RestTimer {
         return PendingIntent.getActivity(c, 1, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
-    /** Starts (or moves) the countdown so it ends at endMs. */
-    static void start(Context c, long endMs, int totalSec, String name) {
-        prefs(c).edit().putLong("end", endMs).putInt("total", totalSec).putString("name", name).apply();
+    /** Starts (or moves) the countdown so it ends at endMs. style is "big" or "live". */
+    static void start(Context c, long endMs, int totalSec, String name, String style) {
+        prefs(c).edit().putLong("end", endMs).putInt("total", totalSec).putString("name", name)
+                .putString("style", style == null ? "big" : style).apply();
         schedule(c, endMs);
-        showCountdown(c, endMs, name);
+        showCountdown(c, endMs, name, style);
     }
 
     static void stop(Context c) {
-        prefs(c).edit().clear().apply();
+        prefs(c).edit().remove("end").remove("total").remove("name").apply();
         c.getSystemService(AlarmManager.class).cancel(broadcast(c, ACTION_DONE, 10));
         c.getSystemService(NotificationManager.class).cancel(NOTIF_ID);
     }
@@ -82,8 +94,9 @@ public final class RestTimer {
     static void plus30(Context c) {
         SharedPreferences p = prefs(c);
         long end = p.getLong("end", 0);
-        if (end == 0) return;
-        start(c, Math.max(end, System.currentTimeMillis()) + 30000, p.getInt("total", 0) + 30, p.getString("name", "Exercise"));
+        String name = p.getString("name", null);
+        if (name == null) name = p.getString("lastName", "Exercise");
+        start(c, Math.max(end, System.currentTimeMillis()) + 30000, Math.max(30, p.getInt("total", 0) + 30), name, p.getString("style", "big"));
     }
 
     /** JSON {end,total,name} while a rest is running, otherwise an empty string. */
@@ -112,37 +125,76 @@ public final class RestTimer {
         }
     }
 
-    private static void showCountdown(Context c, long endMs, String name) {
+    /** Clock-style layout: logo, title, subtitle, big countdown (or "Go"), two pill buttons. */
+    private static RemoteViews bigViews(Context c, String title, String sub, long endMs, boolean done) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.notif_rest);
+        v.setTextViewText(R.id.title, title);
+        v.setTextViewText(R.id.sub, sub);
+        if (done) {
+            v.setViewVisibility(R.id.chrono, View.GONE);
+            v.setViewVisibility(R.id.go, View.VISIBLE);
+            v.setTextViewText(R.id.btn_left, "+30s rest");
+            v.setTextViewText(R.id.btn_right, "Done");
+            v.setOnClickPendingIntent(R.id.btn_left, broadcast(c, ACTION_PLUS, 11));
+            v.setOnClickPendingIntent(R.id.btn_right, broadcast(c, ACTION_DISMISS, 13));
+        } else {
+            long base = SystemClock.elapsedRealtime() + Math.max(0, endMs - System.currentTimeMillis());
+            v.setChronometer(R.id.chrono, base, null, true);
+            v.setChronometerCountDown(R.id.chrono, true);
+            v.setViewVisibility(R.id.chrono, View.VISIBLE);
+            v.setViewVisibility(R.id.go, View.GONE);
+            v.setOnClickPendingIntent(R.id.btn_left, broadcast(c, ACTION_PLUS, 11));
+            v.setOnClickPendingIntent(R.id.btn_right, broadcast(c, ACTION_SKIP, 12));
+        }
+        return v;
+    }
+
+    private static void showCountdown(Context c, long endMs, String name, String style) {
         if (!canNotify(c)) return;
         channels(c);
-        Icon icon = Icon.createWithResource(c, R.drawable.ic_stat_rest);
-        Notification n = new Notification.Builder(c, CH_LIVE)
+        Notification.Builder b = new Notification.Builder(c, CH_LIVE)
                 .setSmallIcon(R.drawable.ic_stat_rest)
                 .setColor(ACCENT)
                 .setContentTitle("Rest · " + name)
                 .setContentText("Next set when the timer reaches zero")
                 .setWhen(endMs)
-                .setShowWhen(true)
                 .setUsesChronometer(true)
                 .setChronometerCountDown(true)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
-                .setCategory(Notification.CATEGORY_PROGRESS)
+                .setCategory(Notification.CATEGORY_STOPWATCH)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
-                .setContentIntent(openApp(c))
-                .addAction(new Notification.Action.Builder(icon, "+30s", broadcast(c, ACTION_PLUS, 11)).build())
-                .addAction(new Notification.Action.Builder(icon, "Skip", broadcast(c, ACTION_SKIP, 12)).build())
-                .build();
-        c.getSystemService(NotificationManager.class).notify(NOTIF_ID, n);
+                .setContentIntent(openApp(c));
+        if ("live".equals(style) && liveSupported()) {
+            // Android 16 Live Update: countdown chip in the status bar, promoted on the lock screen.
+            Icon icon = Icon.createWithResource(c, R.drawable.ic_stat_rest);
+            b.setShowWhen(true)
+                    .setLargeIcon(Icon.createWithResource(c, R.mipmap.ic_launcher_round))
+                    .addAction(new Notification.Action.Builder(icon, "+30s", broadcast(c, ACTION_PLUS, 11)).build())
+                    .addAction(new Notification.Action.Builder(icon, "Skip", broadcast(c, ACTION_SKIP, 12)).build());
+            android.os.Bundle extras = new android.os.Bundle();
+            extras.putBoolean(Notification.EXTRA_REQUEST_PROMOTED_ONGOING, true);
+            b.addExtras(extras);
+        } else {
+            RemoteViews v = bigViews(c, "Rest", name, endMs, false);
+            b.setShowWhen(false)
+                    .setStyle(new Notification.DecoratedCustomViewStyle())
+                    .setCustomContentView(v)
+                    .setCustomBigContentView(v)
+                    .setCustomHeadsUpContentView(v);
+        }
+        c.getSystemService(NotificationManager.class).notify(NOTIF_ID, b.build());
     }
 
     /** Called by the alarm when the rest is over. */
     static void finished(Context c) {
-        String name = prefs(c).getString("name", "your next exercise");
-        prefs(c).edit().clear().apply();
+        SharedPreferences p = prefs(c);
+        String name = p.getString("name", "your next exercise");
+        String style = p.getString("style", "big");
+        p.edit().remove("end").remove("total").remove("name").putString("lastName", name).apply();
         if (!canNotify(c)) return;
         channels(c);
-        Notification n = new Notification.Builder(c, CH_DONE)
+        Notification.Builder b = new Notification.Builder(c, CH_DONE)
                 .setSmallIcon(R.drawable.ic_stat_rest)
                 .setColor(ACCENT)
                 .setContentTitle("Rest done — start your next set")
@@ -151,8 +203,20 @@ public final class RestTimer {
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setAutoCancel(true)
                 .setTimeoutAfter(120000)
-                .setContentIntent(openApp(c))
-                .build();
-        c.getSystemService(NotificationManager.class).notify(NOTIF_ID, n);
+                .setContentIntent(openApp(c));
+        if ("live".equals(style) && liveSupported()) {
+            b.setLargeIcon(Icon.createWithResource(c, R.mipmap.ic_launcher_round));
+        } else {
+            RemoteViews v = bigViews(c, "Rest done", "Start your next set · " + name, 0, true);
+            b.setStyle(new Notification.DecoratedCustomViewStyle())
+                    .setCustomContentView(v)
+                    .setCustomBigContentView(v)
+                    .setCustomHeadsUpContentView(v);
+        }
+        c.getSystemService(NotificationManager.class).notify(NOTIF_ID, b.build());
+    }
+
+    static void dismiss(Context c) {
+        c.getSystemService(NotificationManager.class).cancel(NOTIF_ID);
     }
 }

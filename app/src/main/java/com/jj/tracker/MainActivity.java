@@ -76,15 +76,21 @@ public class MainActivity extends Activity {
 
         /** Starts or moves the lock-screen countdown. Returns "ok" when notifications can show. */
         @JavascriptInterface
-        public String restStart(String endMs, String totalSec, String name) {
+        public String restStart(String endMs, String totalSec, String name, String style) {
             askForNotifications();
             try {
                 RestTimer.start(MainActivity.this, Long.parseLong(endMs.split("\\.")[0]),
-                        (int) Double.parseDouble(totalSec), name == null ? "Exercise" : name);
+                        (int) Double.parseDouble(totalSec), name == null ? "Exercise" : name, style);
             } catch (Exception e) {
                 return "error";
             }
             return RestTimer.canNotify(MainActivity.this) ? "ok" : "no";
+        }
+
+        /** True on Android 16+, where the status bar countdown chip is available. */
+        @JavascriptInterface
+        public boolean liveUpdates() {
+            return Build.VERSION.SDK_INT >= 36;
         }
 
         @JavascriptInterface

@@ -12,5 +12,6 @@ public class RestReceiver extends BroadcastReceiver {
         if (RestTimer.ACTION_DONE.equals(a)) RestTimer.finished(c);
         else if (RestTimer.ACTION_PLUS.equals(a)) RestTimer.plus30(c);
         else if (RestTimer.ACTION_SKIP.equals(a)) RestTimer.stop(c);
+        else if (RestTimer.ACTION_DISMISS.equals(a)) RestTimer.dismiss(c);
     }
 }

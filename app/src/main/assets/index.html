@@ -218,6 +218,7 @@ td.r,th.r{text-align:right;white-space:nowrap}
 </style>
 <style>
 .lbs{flex:none;min-width:42px;height:44px;margin-left:auto;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--acc);font-weight:700;font-size:13px;cursor:pointer}
+.nsel{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-12px 0 18px;font-size:14px;color:var(--mute)}.nsel select{width:auto;min-width:180px}
 .wurow{display:flex;align-items:center;gap:10px;margin:0 0 12px;flex-wrap:wrap}.wurow .mute{font-size:13px}
 .wusec{margin:0 0 6px}.wuh{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--mute);margin-bottom:2px}.wuh span{flex:1}.wuh .lk{border:0;background:none;color:var(--acc);font-weight:600;cursor:pointer;min-height:32px;padding:0}
 .wuh2{font-size:13px;color:var(--mute);margin:10px 0 0;padding-top:8px;border-top:1px solid var(--line)}
@@ -502,13 +503,17 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){restSync(
 /* ---------- REST TIMER ---------- */
 let rest=null,restIv=null,AC=null;
 const restOn=()=>LS.get('gt-rest')!==false;
+const hasNative=()=>!!(window.JJ&&typeof window.JJ.restStart==='function');
+const nStyle=()=>LS.get('gt-nstyle')==='live'&&JJret('liveUpdates')?'live':'big';
+function nStylePick(){if(!hasNative()||!restOn())return'';const live=String(JJret('liveUpdates'))==='true';
+  return `<label class="nsel"><span>Lock screen timer</span><select class="f" id="nstyle"><option value="big"${nStyle()==='big'?' selected':''}>Big countdown</option>${live?`<option value="live"${nStyle()==='live'?' selected':''}>Status bar chip</option>`:''}</select></label>`}
 function restFor(n){const k=key(n);if(/curl|extension|raise|fly|pec deck|pushdown|kickback|abductor|adductor|crunch|face pull|shrug|plank|straight-arm|calf/.test(k))return 90;return libOf(n)?180:120}
 function JJret(f,...a){try{if(window.JJ&&typeof window.JJ[f]==='function')return window.JJ[f](...a.map(String))}catch(e){}return null}
 function JJcall(f,a){try{if(window.JJ&&typeof window.JJ[f]==='function')window.JJ[f](a)}catch(e){}}
 function beepInit(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}}
 function beep(){try{if(!AC)return;for(const t of[0,.3,.6]){const o=AC.createOscillator(),g=AC.createGain(),c=AC.currentTime+t;o.frequency.value=880;g.gain.setValueAtTime(.0001,c);g.gain.exponentialRampToValueAtTime(.35,c+.02);g.gain.exponentialRampToValueAtTime(.0001,c+.2);o.connect(g);g.connect(AC.destination);o.start(c);o.stop(c+.22)}}catch(e){}}
 const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
-function startRest(n){if(!restOn())return;const t=restFor(n);rest={end:Date.now()+t*1000,total:t,name:String(n||'').trim()||'Exercise',done:false};rest.native=JJret('restStart',rest.end,t,rest.name)==='ok';beepInit();JJcall('keepAwake',true);$('#rest').hidden=false;clearInterval(restIv);restIv=setInterval(restTick,250);restTick()}
+function startRest(n){if(!restOn())return;const t=restFor(n);rest={end:Date.now()+t*1000,total:t,name:String(n||'').trim()||'Exercise',done:false};rest.native=JJret('restStart',rest.end,t,rest.name,nStyle())==='ok';beepInit();JJcall('keepAwake',true);$('#rest').hidden=false;clearInterval(restIv);restIv=setInterval(restTick,250);restTick()}
 function stopRest(finished){if(rest&&rest.native&&!finished)JJret('restStop');clearInterval(restIv);rest=null;$('#rest').hidden=true;JJcall('keepAwake',false)}
 function restSync(){const raw=JJret('restState');let st=null;try{st=raw?JSON.parse(raw):null}catch(e){}
   if(st&&st.end>Date.now()){if(!rest||rest.end!==st.end){rest={end:st.end,total:st.total||Math.round((st.end-Date.now())/1000),name:st.name||'Exercise',done:false,native:true};$('#rest').hidden=false;clearInterval(restIv);restIv=setInterval(restTick,250);restTick()}}
@@ -543,7 +548,7 @@ function renderLog(){const v=$('#v-log');
     ${D.r.length?'':`<p class="mute" style="margin:0">Tip: save your usual days (like Back &amp; Biceps) in <a href="#routines">Routines</a> to start them in one tap.</p>`}
     ${last?`<div class="card"><small class="mute">Last workout</small><h3 style="font-size:19px">${esc(last.name||'Workout')}</h3><span class="mute">${esc(fmtD(last.date))} · ${last.ex.length} exercises</span></div>`:''}</div>`;return}
   const d=draft,editing=D.w.some(w=>w.id===d.id);
-  v.innerHTML=`<div class="sec-h"><h2>${editing?'Edit workout':'Today’s workout'}</h2><button class="btn sm" data-resttog aria-pressed="${restOn()}">Rest timer: ${restOn()?'On':'Off'}</button></div>
+  v.innerHTML=`<div class="sec-h"><h2>${editing?'Edit workout':'Today’s workout'}</h2><button class="btn sm" data-resttog aria-pressed="${restOn()}">Rest timer: ${restOn()?'On':'Off'}</button></div>${nStylePick()}
   <div class="whead"><input class="f nm" id="wname" placeholder="Workout name, e.g. Back & Biceps" value="${esc(d.name)}" aria-label="Workout name"><input class="f" type="date" id="wdate" value="${esc(d.date)}" aria-label="Date"></div>
   <p class="legend"><span>Effort = reps left in the tank:</span><span><i class="dot c1"></i>1 · 4+</span><span><i class="dot c2"></i>2 · 2–3</span><span><i class="dot c3"></i>3 · 0–1</span></p>
   ${d.ex.map((e,i)=>exCard(e,i)).join('')}
@@ -660,7 +665,7 @@ function route(){const h=location.hash.slice(1);view=VIEWS.includes(h)?h:'progre
 addEventListener('hashchange',route);
 
 const ij=s=>s.split('.').map(Number);
-document.addEventListener('input',ev=>{const t=ev.target,d=t.dataset;if(t===sugIn)renderSug();if(draft&&(d.ww||d.wr)){const[i,k]=ij(d.ww||d.wr),x=draft.ex[i]&&draft.ex[i].wu&&draft.ex[i].wu[k];if(x){d.ww?x.w=t.value:x.r=t.value;saveDraft()}}if(t.id==='wuW')wuDraw();
+document.addEventListener('input',ev=>{const t=ev.target,d=t.dataset;if(t===sugIn)renderSug();if(draft&&(d.ww||d.wr)){const[i,k]=ij(d.ww||d.wr),x=draft.ex[i]&&draft.ex[i].wu&&draft.ex[i].wu[k];if(x){d.ww?x.w=t.value:x.r=t.value;saveDraft()}}if(t.id==='wuW')wuDraw();if(t.id==='nstyle'){LS.set('gt-nstyle',t.value);if(rest&&rest.native&&!rest.done)JJret('restStart',rest.end,rest.total,rest.name,nStyle());toast(t.value==='live'?'Timer will show as a status bar chip':'Timer will show as a big countdown')}
   if(draft){if(t.id==='wname')draft.name=t.value;if(t.id==='wdate')draft.date=t.value;
     if(d.exn!==undefined)draft.ex[+d.exn].n=t.value;
     if(d.w){const[i,j]=ij(d.w);setW(i,j,t.value)}if(d.r){const[i,j]=ij(d.r);setF('r',i,j,t.value)}
@@ -682,7 +687,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
   else if(d.apply!==undefined){const i=+d.apply,e=draft.ex[i],sg=suggest(e.n,e.rg||rgFor(e.n),draft.id);if(sg){e.s.forEach(x=>{x.w=kg(sg.w)});saveDraft();const c=document.querySelector(`.ex[data-i="${i}"]`);if(c)c.outerHTML=exCard(e,i);toast(`Set to ${kg(sg.w)}kg — aim for ${sg.r} reps`)}}
   else if(d.addplan){addPlan(d.addplan);toast('Added to your routines');render()}
   else if(d.planstart){if(draft&&!confirmSwap())return;const r=addPlan(d.planstart);startW(r.id);location.hash='log'}
-  else if(d.rplus!==undefined){if(rest){rest.end=Math.max(rest.end,Date.now())+30000;rest.total+=30;rest.done=false;if(rest.native)JJret('restStart',rest.end,rest.total,rest.name);restTick()}}
+  else if(d.rplus!==undefined){if(rest){rest.end=Math.max(rest.end,Date.now())+30000;rest.total+=30;rest.done=false;if(rest.native)JJret('restStart',rest.end,rest.total,rest.name,nStyle());restTick()}}
   else if(d.rskip!==undefined)stopRest();
   else if(d.resttog!==undefined){LS.set('gt-rest',!restOn());if(!restOn())stopRest();toast(restOn()?'Rest timer on':'Rest timer off');render()}
   else if(d.hcconnect!==undefined){hcMsg='';hc('request').then(r=>{hcLast=r;return hcRefresh()}).then(()=>{if(hcSt&&!hcSt.granted){hcMsg=hcLast&&hcLast.launched===false?`The permission screen couldn’t open (${hcLast.error||'unknown error'}).`:'The permission screen closed without access being given.';softRender()}})}

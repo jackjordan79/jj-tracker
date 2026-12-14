@@ -2,4 +2,6 @@
 <resources>
     <color name="bg">#FFF4F4F5</color>
     <color name="icon_bg">#FF140D09</color>
+    <color name="rest_accent">#FFEA580C</color>
+    <color name="rest_line">#FFA1A1AA</color>
 </resources>
