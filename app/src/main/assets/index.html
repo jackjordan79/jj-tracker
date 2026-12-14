@@ -218,6 +218,16 @@ td.r,th.r{text-align:right;white-space:nowrap}
 </style>
 <style>
 .lbs{flex:none;min-width:42px;height:44px;margin-left:auto;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--acc);font-weight:700;font-size:13px;cursor:pointer}
+.wurow{display:flex;align-items:center;gap:10px;margin:0 0 12px;flex-wrap:wrap}.wurow .mute{font-size:13px}
+.wusec{margin:0 0 6px}.wuh{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--mute);margin-bottom:2px}.wuh span{flex:1}.wuh .lk{border:0;background:none;color:var(--acc);font-weight:600;cursor:pointer;min-height:32px;padding:0}
+.wuh2{font-size:13px;color:var(--mute);margin:10px 0 0;padding-top:8px;border-top:1px solid var(--line)}
+.srow.wu .n{background:var(--field);border-radius:6px;padding:4px 0;color:var(--acc);font-size:12px}.srow.wu input.f{border-style:dashed;color:var(--mute)}
+.wtag{font-size:12px;color:var(--mute)}@media(max-width:600px){.srow.wu .wtag{display:none}}.wum{font-size:13px;color:var(--mute);margin:2px 0 0}
+#wus{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}#wus[hidden]{display:none}
+.wul{display:grid;gap:6px;font-size:14px;color:var(--mute)}.wul .lbin input{height:52px;font-size:22px}
+.wubars{display:flex;align-items:flex-end;gap:12px;height:130px;padding:0 4px}.wub{flex:1;border-radius:10px 10px 4px 4px;background:color-mix(in srgb,var(--acc) 35%,var(--field));display:flex;justify-content:center;padding-top:6px}
+.wub b{font-size:14px;color:var(--ink)}.wub.work{background:var(--acc)}.wub.work b{color:var(--on)}
+.wulab{display:flex;gap:12px;padding:6px 4px 0}.wulab span{flex:1;text-align:center;font-size:12.5px;color:var(--mute);line-height:1.35}.wuwhy{font-size:13.5px;margin:10px 0 0}
 .lbbtn{flex:none;height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--acc);font-weight:700;font-size:14px;cursor:pointer}
 .lbbtn:hover{border-color:var(--acc)}
 #lbs{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
@@ -232,6 +242,12 @@ td.r,th.r{text-align:right;white-space:nowrap}
 #lbr{font-size:14px;color:var(--mute)}
 .sheet .btn{width:100%;min-height:50px}
 </style>
+<div id="wus" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="wuT">
+  <div class="sh-h"><div><h3 id="wuT">Warm-up</h3><p id="wuFrom"></p></div><button class="x" data-wuclose aria-label="Close warm-up planner">×</button></div>
+  <label class="wul">Today's working weight<span class="lbin"><input class="f" id="wuW" inputmode="decimal" aria-label="Today's working weight in kg"><span>kg</span></span></label>
+  <div id="wuPlan"></div>
+  <button class="btn pri" data-wuadd id="wuBtn">Add warm-up sets</button>
+</div></div>
 <div id="lbs" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="lbsT">
   <div class="sh-h"><div><h3 id="lbsT">lb → kg</h3><p id="lbfor"></p></div><button class="x" data-lbclose aria-label="Close converter">×</button></div>
   <div class="lbin"><input class="f" id="lbv" inputmode="decimal" placeholder="Pounds, e.g. 100" aria-label="Weight in pounds"><span>lb</span></div>
@@ -292,6 +308,43 @@ function bestW(n,excl){let b=0;for(const h of hist(n,excl))for(const s of h.e.s)
 function names(){const m=new Map();for(const w of sorted())for(const e of w.ex||[]){const k=key(e.n);if(k&&!m.has(k))m.set(k,e.n.trim())}return[...m.values()]}
 function fillList(){const all=[...names()];for(const[p]of LIB)if(!all.some(n=>key(n)===key(p)))all.push(p);$('#exlist').innerHTML=all.map(n=>`<option value="${esc(n)}">`).join('')}
 const setTxt=s=>`${kg(num(s.w))}kg × ${num(s.r)}`;
+
+/* ---------- WARM-UP PLANNER ----------
+   Ramps up to today's working weight. Heavy first lifts for a muscle get 50% × 8 then 75% × 3
+   (light-then-heavy specific warm-ups improved bench and squat performance; light-only ones did not).
+   A muscle already worked this session gets one set at 75% × 4; isolation work gets an optional 50% × 8.
+   Warm-up sets are saved separately and never count towards stats or suggestions. */
+let wuIdx=-1;
+function wuBase(i){const e=draft.ex[i],sg=e.n.trim()?suggest(e.n,e.rg||rgFor(e.n),draft.id):null,h=hist(e.n,draft.id)[0],typed=num(e.s[0]&&e.s[0].w);
+  const last=h?topOf(h.e):null;return{w:typed||(sg&&sg.w)||(last&&last.w)||0,sg,h}}
+function wuKind(i){const e=draft.ex[i];if(restFor(e.n)===90)return'iso';const m=musclesOf(e.n);if(m){const main=Object.keys(m).filter(k=>m[k]===1);
+  for(let k=0;k<i;k++){const o=musclesOf(draft.ex[k].n);if(o&&main.some(x=>o[x]===1)&&draft.ex[k].s.some(s=>num(s.r)>0||num(s.w)>0))return'warm'}}return'first'}
+function wuPlan(W,kind){const P=kind==='first'?[[.5,8],[.75,3]]:kind==='warm'?[[.75,4]]:[[.5,8]];return P.map(([p,r])=>({p,w:r25(W*p),r})).filter(x=>x.w>=2.5&&x.w<W)}
+function wuOpen(i){if(!draft||!draft.ex[i])return;wuIdx=i;const e=draft.ex[i],B=wuBase(i);
+  $('#wuT').textContent='Warm-up for '+(e.n.trim()||'this exercise');
+  const last=B.h?B.h.e.s.filter(x=>num(x.r)>0).map(x=>num(x.r)).join(', '):'';
+  const ty=num(e.s[0]&&e.s[0].w);$('#wuFrom').textContent=B.w?(ty&&!(B.sg&&ty===B.sg.w)?'Based on the weight in set 1':B.sg?`Based on today's suggestion${B.h?` (last time ${kg(topOf(B.h.e).w)}kg × ${last})`:''}`:'Based on your last session'):'Enter today’s working weight to plan your warm-up';
+  $('#wuW').value=B.w?kg(B.w):'';$('#wus').hidden=false;wuDraw();if(!B.w)$('#wuW').focus()}
+function wuClose(){$('#wus').hidden=true;wuIdx=-1}
+function wuDraw(){if(wuIdx<0)return;const W=num($('#wuW').value),kind=wuKind(wuIdx),P=W>0?wuPlan(W,kind):[],btn=$('#wuBtn'),had=draft.ex[wuIdx].wu&&draft.ex[wuIdx].wu.length;
+  const why={first:'First heavy lift for this muscle today: a light set, then a heavier one close to your working weight.',warm:'This muscle is already warm from an earlier exercise, so one heavier set is enough.',iso:'Isolation exercise: a warm-up makes little difference here, so this light set is optional.'}[kind];
+  if(!(W>0)){$('#wuPlan').innerHTML='<p class="mute">Enter a weight above to see your warm-up.</p>';btn.textContent='Add warm-up sets';return}
+  if(!P.length){$('#wuPlan').innerHTML=`<p class="mute">${kg(W)}kg is too light to split into warm-up sets, so go straight into your working sets.</p>`;btn.textContent='Close';return}
+  const all=P.concat([{p:1,w:W,r:null}]);
+  $('#wuPlan').innerHTML=`<div class="wubars">${all.map((x,k)=>`<div class="wub${x.p===1?' work':''}" style="height:${Math.max(28,x.w/W*100)}%"><b>${kg(x.w)}</b></div>`).join('')}</div>
+   <div class="wulab">${all.map((x,k)=>`<span>${x.p===1?'Working<br>sets':`W${k+1} · ${x.r} reps<br>${Math.round(x.p*100)}%`}</span>`).join('')}</div>
+   <p class="mute wuwhy">${why} Rest about a minute after each warm-up and keep the reps easy so you stay fresh.</p>`;
+  btn.textContent=(had?'Replace with ':'Add ')+P.length+' warm-up set'+(P.length>1?'s':'')}
+function wuAdd(){const W=num($('#wuW').value),i=wuIdx;if(i<0)return;const P=W>0?wuPlan(W,wuKind(i)):[];if(!P.length){wuClose();return}
+  draft.ex[i].wu=P.map(x=>({w:kg(x.w),r:String(x.r)}));saveDraft();wuClose();wuRefresh(i);toast(`${P.length} warm-up set${P.length>1?'s':''} added`)}
+function wuRefresh(i){const c=document.querySelector(`.ex[data-i="${i}"]`);if(c&&draft&&draft.ex[i])c.outerHTML=exCard(draft.ex[i],i)}
+function wuRows(e,i){const wu=e.wu||[];
+  if(!wu.length)return `<div class="wurow"><button class="btn sm" data-wu="${i}">Warm up</button><span class="mute">Plan warm-up sets for today’s weight</span></div>`;
+  return `<div class="wusec"><div class="wuh"><span>Warm-up · not counted in stats</span><button class="lk" data-wu="${i}">Re-plan</button><button class="lk" data-wuclear="${i}">Remove</button></div>
+  ${wu.map((x,k)=>`<div class="srow wu"><span class="n">W${k+1}</span><input class="f" inputmode="decimal" data-ww="${i}.${k}" value="${esc(x.w)}" aria-label="Warm-up ${k+1} weight in kg"><input class="f rp" inputmode="numeric" data-wr="${i}.${k}" value="${esc(x.r)}" aria-label="Warm-up ${k+1} reps"><span class="eff wtag">warm-up</span><button class="x" data-wurm="${i}.${k}" aria-label="Remove warm-up ${k+1}">×</button></div>`).join('')}
+  <div class="wuh2">Working sets</div></div>`}
+$('#wus').addEventListener('click',e=>{if(e.target.id==='wus')wuClose()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#wus').hidden)wuClose()});
 
 /* ---------- LB → KG CONVERTER ---------- */
 const LB=0.45359237;let lbIdx=null;
@@ -500,6 +553,7 @@ function exCard(e,i){const h=hist(e.n,draft.id)[0],best=bestW(e.n,draft.id),sg=e
   return `<div class="card ex" data-i="${i}"><div class="exh"><input class="f" autocomplete="off" data-exn="${i}" placeholder="Exercise" value="${esc(e.n)}" aria-label="Exercise name"><button class="x" data-rmex="${i}" aria-label="Remove exercise">×</button></div>
   ${h?`<div class="last mute"><span>Last (${esc(fmtD(h.w.date,{day:'numeric',month:'short'}))}): ${esc(h.e.s.map(setTxt).join(', '))}</span>${best?`<span>Best: ${kg(best)}kg</span>`:''}<button class="lk" data-copy="${i}">Use last time’s numbers</button></div>`:'<div class="last mute">'+(e.n.trim()?'First time logging this one':'')+'</div>'}
   ${sugBox(sg,i)}
+  ${wuRows(e,i)}
   <div class="srow hd"><span class="n">Set</span><span class="kh">kg (±5)</span><span class="rp">Reps</span><span class="eff eh">Effort</span><span class="xh"></span></div>
   ${e.s.map((s,j)=>{const l=h&&h.e.s[j]||{},ph=sg?{w:kg(sg.w),r:sg.r}:l;return `<div class="srow"><span class="n">${j+1}</span>
    <div class="stp"><button type="button" data-step="${i}.${j}.-5" aria-label="Set ${j+1}: minus 5 kg">−</button><input class="f" inputmode="decimal" data-w="${i}.${j}" value="${esc(s.w)}" placeholder="${esc(ph.w??'')}" aria-label="Set ${j+1} weight in kg"><button type="button" data-step="${i}.${j}.5" aria-label="Set ${j+1}: plus 5 kg">+</button></div>
@@ -514,7 +568,7 @@ function saveAsRoutine(){const d=draft,name=d.name.trim();if(!name){toast('Give 
   const ex=d.ex.filter(e=>e.n.trim()).map(e=>({n:e.n.trim(),sets:Math.max(1,e.s.length),rg:e.rg||rgFor(e.n)}));if(!ex.length){toast('Add an exercise first');return}
   const ex0=D.r.find(r=>key(r.name)===key(name));put('r',{id:ex0?ex0.id:uid('r'),name,ex});d.rid=ex0?ex0.id:d.rid;saveDraft();toast(ex0?'Routine updated':'Saved as a routine')}
 function finishW(){const d=draft;
-  const ex=d.ex.map(e=>({n:e.n.trim(),s:e.s.filter(s=>num(s.r)>0).map(s=>({w:num(s.w),r:num(s.r),d:s.d||0}))})).filter(e=>e.n&&e.s.length);
+  const ex=d.ex.map(e=>{const o={n:e.n.trim(),s:e.s.filter(s=>num(s.r)>0).map(s=>({w:num(s.w),r:num(s.r),d:s.d||0}))},wu=(e.wu||[]).filter(x=>num(x.w)>0&&num(x.r)>0).map(x=>({w:num(x.w),r:num(x.r)}));if(wu.length)o.wu=wu;return o}).filter(e=>e.n&&e.s.length);
   if(!ex.length){toast('Add at least one exercise with a set');return}
   const en=d.en||Date.now(),st=d.st||null;put('w',{id:d.id,date:d.date||today(),name:d.name.trim()||'Workout',rid:d.rid||'',ex,t:Date.now(),st,en});
   draft=null;saveDraft();stopRest();toast('Workout saved');location.hash='history'}
@@ -534,7 +588,7 @@ function renderHistory(){const v=$('#v-history'),all=sorted();
   <div class="stack-g">${list.length?list.map(wCard).join(''):`<div class="empty">${all.length?'Nothing logged on this day.':'No workouts yet. Start one from the Log tab.'}</div>`}</div>`}
 function wCard(w){const sets=w.ex.reduce((a,e)=>a+e.s.length,0);
   return `<div class="card wcard"><h3>${esc(w.name)}</h3><div class="meta">${esc(fmtD(w.date))} · ${w.ex.length} exercise${w.ex.length===1?'':'s'} · ${sets} set${sets===1?'':'s'}${w.st&&w.en?` · ${Math.max(1,Math.round((w.en-w.st)/6e4))} min`:''}</div>${hrLine(w)}
-  ${w.ex.map(e=>`<div class="wex"><b>${esc(e.n)}</b><div class="chips">${e.s.map(s=>`<span class="chip e${s.d||0}" title="${DIFF[s.d]||'No effort set'}">${esc(setTxt(s))}</span>`).join('')}</div></div>`).join('')}
+  ${w.ex.map(e=>`<div class="wex"><b>${esc(e.n)}</b>${e.wu&&e.wu.length?`<div class="wum">Warm-up: ${e.wu.map(x=>esc(setTxt(x))).join(' · ')}</div>`:''}<div class="chips">${e.s.map(s=>`<span class="chip e${s.d||0}" title="${DIFF[s.d]||'No effort set'}">${esc(setTxt(s))}</span>`).join('')}</div></div>`).join('')}
   <div class="row-acts"><button class="btn sm" data-edit="${esc(w.id)}">Edit</button><button class="btn sm" data-delw="${esc(w.id)}">${armed==='w'+w.id?'Tap again to delete':'Delete'}</button></div></div>`}
 
 /* ---------- PROGRESS ---------- */
@@ -606,7 +660,7 @@ function route(){const h=location.hash.slice(1);view=VIEWS.includes(h)?h:'progre
 addEventListener('hashchange',route);
 
 const ij=s=>s.split('.').map(Number);
-document.addEventListener('input',ev=>{const t=ev.target,d=t.dataset;if(t===sugIn)renderSug();
+document.addEventListener('input',ev=>{const t=ev.target,d=t.dataset;if(t===sugIn)renderSug();if(draft&&(d.ww||d.wr)){const[i,k]=ij(d.ww||d.wr),x=draft.ex[i]&&draft.ex[i].wu&&draft.ex[i].wu[k];if(x){d.ww?x.w=t.value:x.r=t.value;saveDraft()}}if(t.id==='wuW')wuDraw();
   if(draft){if(t.id==='wname')draft.name=t.value;if(t.id==='wdate')draft.date=t.value;
     if(d.exn!==undefined)draft.ex[+d.exn].n=t.value;
     if(d.w){const[i,j]=ij(d.w);setW(i,j,t.value)}if(d.r){const[i,j]=ij(d.r);setF('r',i,j,t.value)}
@@ -616,7 +670,7 @@ document.addEventListener('input',ev=>{const t=ev.target,d=t.dataset;if(t===sugI
 document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.exn===undefined||!draft)return;const i=+t.dataset.exn;
   setTimeout(()=>{const c=document.querySelector(`.ex[data-i="${i}"]`);if(!c||!draft.ex[i])return;const a=document.activeElement,sel=a&&a.dataset&&c.contains(a)?Object.entries(a.dataset)[0]:null;
     c.outerHTML=exCard(draft.ex[i],i);fillList();if(sel){const n=document.querySelector(`[data-${sel[0]}="${sel[1]}"]`);if(n)n.focus()}},0)});
-document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;if(d.lbopen!==undefined){lbOpen(d.lbopen);return}if(d.lbclose!==undefined){lbClose();return}if(d.lbuse){lbUse(d.lbuse);return}if(d.eq){sugEq=sugEq===d.eq?'':d.eq;renderSug();return}if(d.sg){pickSug(+d.sg);return}const prev=armed;armed=null;
+document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;if(d.wu!==undefined){wuOpen(+d.wu);return}if(d.wuclose!==undefined){wuClose();return}if(d.wuadd!==undefined){wuAdd();return}if(d.wurm){const[i,k]=ij(d.wurm);draft.ex[i].wu.splice(k,1);if(!draft.ex[i].wu.length)delete draft.ex[i].wu;saveDraft();wuRefresh(i);return}if(d.wuclear!==undefined){delete draft.ex[+d.wuclear].wu;saveDraft();wuRefresh(+d.wuclear);return}if(d.lbopen!==undefined){lbOpen(d.lbopen);return}if(d.lbclose!==undefined){lbClose();return}if(d.lbuse){lbUse(d.lbuse);return}if(d.eq){sugEq=sugEq===d.eq?'':d.eq;renderSug();return}if(d.sg){pickSug(+d.sg);return}const prev=armed;armed=null;
   if(d.start!==undefined)startW(d.start);
   else if(d.step){const[i,j,dl]=ij(d.step),s=draft.ex[i].s[j],inp=$(`[data-w="${i}.${j}"]`);const base=s.w!==''?num(s.w):num(inp&&inp.placeholder);setW(i,j,kg(Math.max(0,base+dl)))}
   else if(d.addex!==undefined){draft.ex.push({n:'',s:blank3()});saveDraft();render();const ins=document.querySelectorAll('[data-exn]');ins[ins.length-1].focus()}
