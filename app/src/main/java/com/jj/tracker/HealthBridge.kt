@@ -3,6 +3,7 @@ package com.jj.tracker
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.health.connect.client.HealthConnectClient
@@ -86,15 +87,19 @@ class HealthBridge(private val activity: Activity, private val web: WebView) {
         }
     }
 
+    private var requestedAt = 0L
+
     @JavascriptInterface
     fun request(cb: String) {
         activity.runOnUiThread {
             pendingCallback = cb
             try {
+                requestedAt = System.currentTimeMillis()
                 activity.startActivityForResult(contract.createIntent(activity, PERMISSIONS), REQUEST_CODE)
             } catch (e: Exception) {
                 pendingCallback = null
-                error(cb, e)
+                reply(cb, JSONObject().put("ok", false).put("launched", false)
+                    .put("error", e.javaClass.simpleName + ": " + (e.message ?: "")).toString())
             }
         }
     }
@@ -104,17 +109,29 @@ class HealthBridge(private val activity: Activity, private val web: WebView) {
         val cb = pendingCallback ?: return
         pendingCallback = null
         val granted = try { contract.parseResult(resultCode, data) } catch (e: Exception) { emptySet() }
-        reply(cb, JSONObject().put("ok", granted.containsAll(PERMISSIONS)).put("count", granted.size).toString())
+        reply(cb, JSONObject()
+            .put("ok", granted.containsAll(PERMISSIONS))
+            .put("launched", true)
+            .put("count", granted.size)
+            .put("resultCode", resultCode)
+            .put("ms", System.currentTimeMillis() - requestedAt)
+            .toString())
     }
 
+    /** Opens JJ Tracker's own page in Health Connect where permissions can be switched on by hand. */
     @JavascriptInterface
     fun openSettings() {
         activity.runOnUiThread {
-            try {
-                activity.startActivity(Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS))
-            } catch (e: Exception) {
-                openStore()
+            val attempts = mutableListOf<Intent>()
+            if (Build.VERSION.SDK_INT >= 34) {
+                attempts += Intent("android.health.connect.action.MANAGE_HEALTH_PERMISSIONS")
+                    .putExtra(Intent.EXTRA_PACKAGE_NAME, activity.packageName)
             }
+            attempts += Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)
+            for (i in attempts) {
+                try { activity.startActivity(i); return@runOnUiThread } catch (e: Exception) { /* try next */ }
+            }
+            openStore()
         }
     }
 

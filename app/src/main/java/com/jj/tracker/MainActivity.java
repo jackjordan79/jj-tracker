@@ -73,6 +73,15 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public String version() {
+            try {
+                return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
+        @JavascriptInterface
         public void keepAwake(final boolean on) {
             // Keeps the screen on while a rest timer is counting down.
             runOnUiThread(new Runnable() {

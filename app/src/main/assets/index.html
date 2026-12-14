@@ -108,7 +108,10 @@ main.wrap{padding-top:clamp(36px,6vw,52px);padding-bottom:110px}
 .tnote{margin:10px 0 0!important;padding:10px 12px;border-radius:12px;background:var(--field);border-left:3px solid var(--b2);color:var(--ink)!important;font-size:14px!important}
 .wchips{margin-top:-6px}.wchips .wl{background:none!important;border:0!important;padding-left:0!important;font-weight:600}
 .hrl{display:flex;align-items:center;gap:6px;margin:-8px 0 14px;font-size:14px;color:var(--mute)}.hrh{color:var(--b3);font-size:15px}
-.wcardw{margin-top:18px}.wcardw p{margin:0 0 12px}
+.hcp{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:12px 14px;border-radius:12px;background:var(--field);border:1px dashed var(--acc)}.hcp span{font-size:14px;font-weight:600}.hcp .btn{flex:none}
+.hcerr{padding:10px 12px;border-radius:12px;background:var(--field);border-left:3px solid var(--b3);font-size:14px}
+.ver{text-align:center;font-size:12.5px;color:var(--mute);margin:22px 0 0}
+.wcardw{margin:0 0 18px}.wcardw p{margin:0 0 12px}
 .tfoot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.tfoot span{font-size:13px;color:var(--mute)}.tfoot .btn{flex:1 1 220px}
 .vkey{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:-4px 0 10px}.vkey i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
 .vlo{background:var(--dn)}.vok{background:var(--up)}.vhi{background:var(--mute)}
@@ -376,6 +379,7 @@ function todayCard(){const R=recommend(),p=R.pick,rt=routineFor(p.id);
   ${R.note?`<p class="tnote">${esc(R.note)}</p>`:''}
   <div class="dchips">${R.info.map(d=>`<span class="${d.id===p.id?'on':''}">${esc(d.name)} · ${agoTxt(d.ago)}</span>`).join('')}</div>
   ${R.rd&&R.rd.chips.length?`<div class="dchips wchips"><span class="wl">From your watch</span>${R.rd.chips.map(c=>`<span>${esc(c)}</span>`).join('')}</div>`:''}
+  ${hcPrompt()}
   <div class="tfoot"><span>${R.last7} of ${TARGET_DAYS} sessions in the last 7 days</span>${R.mode==='done'?'':btn}</div></div>`}
 function addPlan(id){const P=PLAN[id],had=D.r.find(r=>r.plan===id);if(had)return had;const name=D.r.some(r=>key(r.name)===key(P.name))?P.name+' (suggested)':P.name;
   const r={id:uid('r'),name,plan:id,ex:P.ex.map(([n,sets,rg])=>({n,sets,rg}))};put('r',r);return r}
@@ -397,9 +401,10 @@ function sciBox(){return `<details class="sci"><summary>How the suggestions work
 const HC=typeof window.JJH==='object'&&window.JJH!==null;
 let hcSt=null,hcReady=null,hcSess=[],hcN=0;const hcCb={},hrCache=LS.get('gt-hr')||{};
 window.__jjh=(id,json)=>{const f=hcCb[id];delete hcCb[id];if(f){let v=null;try{v=JSON.parse(json)}catch(e){}f(v)}};
-function hc(m,...a){return new Promise(res=>{if(!HC)return res(null);const id='c'+(++hcN);hcCb[id]=res;try{window.JJH[m](id,...a.map(String))}catch(e){delete hcCb[id];res(null)}})}
+function hc(m,...a){return new Promise(res=>{if(!HC)return res(null);const id='c'+(++hcN);hcCb[id]=res;if(m!=='request')setTimeout(()=>{if(hcCb[id]){delete hcCb[id];res(null)}},10000);try{window.JJH[m](id,...a.map(String))}catch(e){delete hcCb[id];res(null)}})}
 function softRender(){if(!(view==='log'&&draft))render()}
-async function hcRefresh(){if(!HC)return;hcSt=await hc('status');
+let hcTried=false,hcMsg='',hcLast=null;
+async function hcRefresh(){if(!HC)return;hcSt=await hc('status');hcTried=true;
   if(hcSt&&hcSt.granted){const[r,se]=await Promise.all([hc('readiness'),hc('sessions',14)]);hcReady=r&&!r.error?r:null;hcSess=Array.isArray(se)?se:[];await fetchHR()}
   softRender()}
 async function fetchHR(){const now=Date.now(),need=D.w.filter(w=>{if(!w.st||!w.en)return false;const c=hrCache[w.id];return !c||(c.none&&now-w.en<48*36e5&&now-c.at>30*6e4)}).slice(0,40);
@@ -413,12 +418,20 @@ function readiness(){const r=hcReady;if(!r)return null;const f=[],chips=[];
   if(r.hrv!=null){chips.push(`HRV ${Math.round(r.hrv)} ms${r.hrvBase?` (usual ${Math.round(r.hrvBase)})`:''}`);if(r.hrvBase&&r.hrv<=r.hrvBase*0.75)f.push('lower heart rate variability than usual')}
   for(const x of hcSess.filter(x=>x.kind!=='strength'&&daysAgo(ymd(new Date(x.st)))<=1).slice(-2))chips.push(`${x.label} ${agoTxt(daysAgo(ymd(new Date(x.st))))} · ${Math.round((x.en-x.st)/6e4)} min`);
   return{f,chips}}
+function hcPrompt(){if(!HC||!hcSt)return'';
+  if(hcSt.state==='available'&&!hcSt.granted)return `<div class="hcp"><span>Connect your watch to add sleep and heart-rate tips</span><button class="btn sm pri" data-hcconnect>Connect</button></div>`;
+  if(hcSt.state==='update')return `<div class="hcp"><span>Install or update Health Connect to use your watch data</span><button class="btn sm" data-hcstore>Play Store</button></div>`;
+  return''}
+function verLine(){let v='';try{v=window.JJ&&window.JJ.version?String(window.JJ.version()):''}catch(e){}return v?`<p class="ver">JJ Tracker ${esc(v)}</p>`:''}
 function watchCard(){if(!HC)return'';const s=hcSt;let body;
-  if(!s)body='<p class="mute">Checking Health Connect…</p>';
+  if(!s&&!hcTried)body='<p class="mute">Checking Health Connect…</p>';
+  else if(!s)body='<p>Health Connect didn’t respond.</p><div class="acts" style="margin-top:0"><button class="btn pri" data-hcretry>Try again</button><button class="btn" data-hcsettings>Open Health Connect</button></div>';
   else if(s.state==='unavailable')body='<p>Health Connect isn’t available on this phone, so watch data can’t be read.</p>';
   else if(s.state==='update')body='<p>Health Connect needs installing or updating before the app can read your watch data.</p><button class="btn" data-hcstore>Open Play Store</button>';
   else if(!s.granted)body=`<p>Let JJ Tracker read heart rate, sleep, resting heart rate, HRV and workouts that your watch saves to Health Connect. It only reads, and nothing leaves your phone.</p>
-    <button class="btn pri" data-hcconnect>Connect watch data</button>`;
+    ${hcMsg?`<p class="hcerr">${esc(hcMsg)} You can switch it on yourself instead: tap <b>Open Health Connect</b>, then allow all the items listed for JJ Tracker and come back.</p>`:''}
+    <div class="acts" style="margin-top:0"><button class="btn pri" data-hcconnect>Connect watch data</button><button class="btn" data-hcsettings>Open Health Connect</button></div>
+    ${s.some?'<p class="mute" style="font-size:13px">Some items are allowed but not all. Allow every item for the full set of features.</p>':''}`;
   else body=`<p>Connected. Heart rate shows on workouts in History, and sleep and recovery feed the Today card.</p>
     ${hcReady&&readiness().chips.length?`<div class="dchips">${readiness().chips.map(c=>`<span>${esc(c)}</span>`).join('')}</div>`:'<p class="mute">No recent sleep or recovery data yet. In the Google Health app, check that sharing to Health Connect is turned on.</p>'}
     <button class="btn" data-hcsettings>Manage permissions</button>`;
@@ -516,7 +529,7 @@ function wCard(w){const sets=w.ex.reduce((a,e)=>a+e.s.length,0);
 /* ---------- PROGRESS ---------- */
 function series(n){return hist(n).map(h=>{let top=0,tr=0,est=0;for(const s of h.e.s){const w=num(s.w),r=num(s.r);if(r<=0)continue;if(w>top||(w===top&&r>tr)){top=w;tr=r}est=Math.max(est,e1rm(w,r))}return{date:h.w.date,top,tr,est}}).filter(p=>p.top>0).reverse()}
 function renderProgress(){const v=$('#v-progress'),ns=names();
-  if(!ns.length){v.innerHTML=`<div class="sec-h"><h2>Progress</h2></div>${todayCard()}<div class="empty">Log a workout and your weekly sets, strength chart and personal bests will appear here.</div>${watchCard()}${sciBox()}`;return}
+  if(!ns.length){v.innerHTML=`<div class="sec-h"><h2>Progress</h2></div>${todayCard()}${watchCard()}<div class="empty">Log a workout and your weekly sets, strength chart and personal bests will appear here.</div>${sciBox()}${verLine()}`;return}
   if(!ns.some(n=>key(n)===key(pEx)))pEx=ns[0];
   const sr=series(pEx),val=p=>metric==='top'?p.top:p.est;
   const bw=sr.reduce((b,p)=>p.top>b.top||(p.top===b.top&&p.tr>b.tr)?p:b,{top:0,tr:0}),be=sr.reduce((b,p)=>p.est>b.est?p:b,{est:0});
@@ -525,6 +538,7 @@ function renderProgress(){const v=$('#v-progress'),ns=names();
   const all=sorted(),now=new Date(),mc=all.filter(w=>{const d=parseD(w.date);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()}).length,ago=all[0]?Math.round((parseD(today())-parseD(all[0].date))/864e5):null;
   v.innerHTML=`<div class="sec-h"><h2>Progress</h2></div>
   ${todayCard()}
+  ${watchCard()}
   <div class="stats s3"><div class="stat"><small>This month</small><b>${mc}</b><span> sessions</span></div>
   <div class="stat"><small>All time</small><b>${all.length}</b><span> workouts</span></div>
   <div class="stat"><small>Last trained</small><b>${ago===null?'—':ago<=0?'Today':ago===1?'1 day':ago+' days'}</b><span>${ago>1?' ago':''}</span></div></div>
@@ -542,8 +556,7 @@ function renderProgress(){const v=$('#v-progress'),ns=names();
   <div class="card"><div class="ph"><div><h3>Personal bests</h3><p>Your heaviest set for every exercise</p></div></div>
   <table class="stack"><thead><tr><th>Exercise</th><th class="r">Best set</th><th class="r">Est. 1RM</th><th>Date</th></tr></thead><tbody>
   ${pbs.map(p=>`<tr><td><b>${esc(p.n)}</b></td><td class="r">${kg(p.b.top)}kg × ${p.b.tr}</td><td class="r">${kg(p.e)}kg</td><td>${esc(fmtD(p.b.date,{day:'numeric',month:'short',year:'numeric'}))}</td></tr>`).join('')}</tbody></table></div>
-  ${watchCard()}
-  ${sciBox()}`;
+  ${sciBox()}${verLine()}`;
   const s=$('#chart');if(ro)ro.disconnect();ro=new ResizeObserver(()=>draw(s,sr,val));ro.observe(s)}
 function draw(s,sr,val){const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
   if(!sr.length){s.innerHTML='';return}
@@ -606,7 +619,8 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
   else if(d.rplus!==undefined){if(rest){rest.end+=30000;rest.total+=30;rest.done=false;restTick()}}
   else if(d.rskip!==undefined)stopRest();
   else if(d.resttog!==undefined){LS.set('gt-rest',!restOn());if(!restOn())stopRest();toast(restOn()?'Rest timer on':'Rest timer off');render()}
-  else if(d.hcconnect!==undefined){hc('request').then(()=>hcRefresh())}
+  else if(d.hcconnect!==undefined){hcMsg='';hc('request').then(r=>{hcLast=r;return hcRefresh()}).then(()=>{if(hcSt&&!hcSt.granted){hcMsg=hcLast&&hcLast.launched===false?`The permission screen couldn’t open (${hcLast.error||'unknown error'}).`:'The permission screen closed without access being given.';softRender()}})}
+  else if(d.hcretry!==undefined){hcSt=null;hcTried=false;render();hcRefresh()}
   else if(d.hcsettings!==undefined){try{window.JJH.openSettings()}catch(e){}}
   else if(d.hcstore!==undefined){try{window.JJH.openStore()}catch(e){}}
   else if(d.savew!==undefined)finishW();
