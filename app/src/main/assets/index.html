@@ -217,6 +217,7 @@ td.r,th.r{text-align:right;white-space:nowrap}
 .sg-c button[aria-pressed=true]{background:var(--acc);color:var(--on);border-color:var(--acc)}
 </style>
 <style>
+.lbs{flex:none;min-width:42px;height:44px;margin-left:auto;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--acc);font-weight:700;font-size:13px;cursor:pointer}
 .lbbtn{flex:none;height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--acc);font-weight:700;font-size:14px;cursor:pointer}
 .lbbtn:hover{border-color:var(--acc)}
 #lbs{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
@@ -293,15 +294,14 @@ function fillList(){const all=[...names()];for(const[p]of LIB)if(!all.some(n=>ke
 const setTxt=s=>`${kg(num(s.w))}kg × ${num(s.r)}`;
 
 /* ---------- LB → KG CONVERTER ---------- */
-const LB=0.45359237;let lbIdx=-1;
+const LB=0.45359237;let lbIdx=null;
 function lbVals(){const lb=num($('#lbv').value),x=Math.round(lb*LB*100)/100,r=Math.round(lb*LB/STEP)*STEP;return{lb,x,r}}
 function lbUpd(){const{lb,x,r}=lbVals();$('#lbkg').textContent=kg(x)+' kg';$('#lbr').textContent=lb>0?`≈ ${kg(r)} kg to the nearest ${STEP}kg`:'';
-  $('#lbx').textContent=lb>0?`Use ${kg(x)}kg for every set`:'Use exact weight';$('#lbrb').textContent=lb>0?`Use rounded ${kg(r)}kg`:'Use rounded weight'}
-function lbOpen(i){lbIdx=i;const e=draft&&draft.ex[i];$('#lbfor').textContent=e&&e.n.trim()?e.n.trim():'This exercise';$('#lbs').hidden=false;lbUpd();const v=$('#lbv');v.focus();v.select()}
-function lbClose(){$('#lbs').hidden=true;lbIdx=-1}
+  const sn=lbIdx?lbIdx[1]+1:1;$('#lbx').textContent=lb>0?`Use ${kg(x)}kg for set ${sn}`:'Use exact weight';$('#lbrb').textContent=lb>0?`Use rounded ${kg(r)}kg`:'Use rounded weight'}
+function lbOpen(k){const[i,j]=String(k).split('.').map(Number);lbIdx=[i,j||0];const e=draft&&draft.ex[i];$('#lbfor').textContent=(e&&e.n.trim()?e.n.trim():'This exercise')+' · Set '+(lbIdx[1]+1);$('#lbs').hidden=false;lbUpd();const v=$('#lbv');v.focus();v.select()}
+function lbClose(){$('#lbs').hidden=true;lbIdx=null}
 function lbUse(which){const{lb,x,r}=lbVals();if(!(lb>0)){toast('Enter a weight in pounds first');$('#lbv').focus();return}
-  const v=which==='r'?r:x,i=lbIdx,e=draft&&draft.ex[i];lbClose();if(!e)return;e.s.forEach(o=>{o.w=kg(v)});saveDraft();
-  const c=document.querySelector(`.ex[data-i="${i}"]`);if(c)c.outerHTML=exCard(e,i);toast(`${kg(lb)} lb → ${kg(v)}kg on every set`)}
+  const v=which==='r'?r:x,ix=lbIdx;lbClose();if(!ix||!draft||!draft.ex[ix[0]]||!draft.ex[ix[0]].s[ix[1]])return;setW(ix[0],ix[1],kg(v));toast(`${kg(lb)} lb → ${kg(v)}kg on set ${ix[1]+1}`)}
 $('#lbv').addEventListener('input',lbUpd);
 $('#lbv').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();lbUse('x')}});
 $('#lbs').addEventListener('click',e=>{if(e.target.id==='lbs')lbClose()});
@@ -365,15 +365,13 @@ function routineFor(id){const P=PLAN[id];let best=null,bs=0;for(const r of D.r){
 function recommend(){const dates=[...new Set(D.w.map(w=>w.date))],td=today(),v=weekly();
   const info=PLAN_IDS.map(id=>{const l=lastFor(id);return{id,name:PLAN[id].name,ago:l==null?Infinity:daysAgo(l),vol:PLAN[id].main.reduce((a,m)=>a+(v[m]||0),0)/PLAN[id].main.length}});
   const pick=[...info].sort((a,b)=>(b.ago-a.ago)||(a.vol-b.vol))[0],done=dates.includes(td),last7=dates.filter(x=>{const a=daysAgo(x);return a>=0&&a<=6}).length;
-  const act=new Set(dates.concat(cardioDays()));let streak=0;const t=parseD(td);for(let i=1;i<10;i++){const d=ymd(new Date(t.getFullYear(),t.getMonth(),t.getDate()-i));if(act.has(d))streak++;else break}
+  const act=new Set(dates);let streak=0;const t=parseD(td);for(let i=1;i<10;i++){const d=ymd(new Date(t.getFullYear(),t.getMonth(),t.getDate()-i));if(act.has(d))streak++;else break}
   let mode='train',why=pick.ago===Infinity?`You haven't logged this day yet, so it's first in line.`:`It has rested the longest — last trained ${agoTxt(pick.ago)}.`;
   if(done){mode='done';why='Nice work today.'}
-  else if(streak>=3){mode='rest';why=`You've trained ${streak} days in a row${cardioDays().length?' (including activities from your watch)':''}. A rest day helps you recover and come back stronger.`}
+  else if(streak>=3){mode='rest';why=`You've trained ${streak} days in a row. A rest day helps you recover and come back stronger.`}
   else if(last7>=TARGET_DAYS){mode='rest';why=`You've already done ${last7} sessions in the last 7 days, hitting your target of ${TARGET_DAYS}.`}
   else if(pick.ago<2){mode='rest';why='Every muscle group was trained in the last 48 hours, so give them a day to recover.'}
-  const rd=readiness();let note='';
-  if(rd&&mode==='train'&&rd.f.length>=2){mode='rest';why=`Your watch shows ${rd.f.slice(0,-1).join(', ')} and ${rd.f[rd.f.length-1]}. Your body may still be recovering, so today could be a rest day.`}
-  else if(rd&&mode==='train'&&rd.f.length===1)note=`Your watch shows ${rd.f[0]}. Consider a lighter session today — stop sets with 2–3 reps left.`;
+  const rd=readiness(),note='';  /* watch data is shown for information only; rest days come from logged workouts */
   return{mode,why,note,pick,info,last7,rd}}
 function agoTxt(a){return a===Infinity?'not yet':a<=0?'today':a===1?'yesterday':a+' days ago'}
 function todayCard(){const R=recommend(),p=R.pick,rt=routineFor(p.id);
@@ -429,7 +427,7 @@ function hcPrompt(){if(!HC||!hcSt)return'';
   return''}
 function verLine(){let v='';try{v=window.JJ&&window.JJ.version?String(window.JJ.version()):''}catch(e){}return v?`<p class="ver">JJ Tracker ${esc(v)}</p>`:''}
 let wOpen=false;
-const WNOTE='Heart rate is matched to the time between starting and saving a workout, so it only appears on workouts logged from version 2.1 on. Readiness tips use simple rules (under 6 hours’ sleep, resting heart rate 7+ above your usual, HRV 25% below), not medical advice.';
+const WNOTE='Heart rate is matched to the time between starting and saving a workout, so it only appears on workouts logged from version 2.1 on. Sleep, resting heart rate and HRV are shown for information only — rest-day suggestions come from the workouts you log.';
 const watchTop=()=>hcSt&&hcSt.granted?'':watchCard(),watchBottom=()=>hcSt&&hcSt.granted?watchCard():'';
 function watchCard(){if(!HC)return'';const s=hcSt;let body;
   if(!s&&!hcTried)body='<p class="mute">Checking Health Connect…</p>';
@@ -446,22 +444,26 @@ function watchCard(){if(!HC)return'';const s=hcSt;let body;
   if(s&&s.granted)return `<div class="wmini${wOpen?' open':''}"><button class="whead" data-wtog aria-expanded="${wOpen}"><span><b>Watch data</b><small>Connected · Google Health</small></span><span class="chev" aria-hidden="true">›</span></button>${wOpen?`<div class="wbody">${body}<p class="mute" style="font-size:13px;margin:12px 0 0">${WNOTE}</p></div>`:''}</div>`;
   return `<div class="card wcardw"><div class="ph"><div><h3>Watch data</h3><p>From Google Health via Health Connect</p></div></div>${body}
   <p class="mute" style="font-size:13px;margin:12px 0 0">Heart rate is matched to the time between starting and saving a workout, so it only appears on workouts logged from this update on. Readiness tips use simple rules (under 6 hours’ sleep, resting heart rate 7+ above your usual, HRV 25% below), not medical advice.</p></div>`}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)hcRefresh()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){restSync();hcRefresh()}});
 
 /* ---------- REST TIMER ---------- */
 let rest=null,restIv=null,AC=null;
 const restOn=()=>LS.get('gt-rest')!==false;
 function restFor(n){const k=key(n);if(/curl|extension|raise|fly|pec deck|pushdown|kickback|abductor|adductor|crunch|face pull|shrug|plank|straight-arm|calf/.test(k))return 90;return libOf(n)?180:120}
+function JJret(f,...a){try{if(window.JJ&&typeof window.JJ[f]==='function')return window.JJ[f](...a.map(String))}catch(e){}return null}
 function JJcall(f,a){try{if(window.JJ&&typeof window.JJ[f]==='function')window.JJ[f](a)}catch(e){}}
 function beepInit(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}}
 function beep(){try{if(!AC)return;for(const t of[0,.3,.6]){const o=AC.createOscillator(),g=AC.createGain(),c=AC.currentTime+t;o.frequency.value=880;g.gain.setValueAtTime(.0001,c);g.gain.exponentialRampToValueAtTime(.35,c+.02);g.gain.exponentialRampToValueAtTime(.0001,c+.2);o.connect(g);g.connect(AC.destination);o.start(c);o.stop(c+.22)}}catch(e){}}
 const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
-function startRest(n){if(!restOn())return;const t=restFor(n);rest={end:Date.now()+t*1000,total:t,name:String(n||'').trim()||'Exercise',done:false};beepInit();JJcall('keepAwake',true);$('#rest').hidden=false;clearInterval(restIv);restIv=setInterval(restTick,250);restTick()}
-function stopRest(){clearInterval(restIv);rest=null;$('#rest').hidden=true;JJcall('keepAwake',false)}
+function startRest(n){if(!restOn())return;const t=restFor(n);rest={end:Date.now()+t*1000,total:t,name:String(n||'').trim()||'Exercise',done:false};rest.native=JJret('restStart',rest.end,t,rest.name)==='ok';beepInit();JJcall('keepAwake',true);$('#rest').hidden=false;clearInterval(restIv);restIv=setInterval(restTick,250);restTick()}
+function stopRest(finished){if(rest&&rest.native&&!finished)JJret('restStop');clearInterval(restIv);rest=null;$('#rest').hidden=true;JJcall('keepAwake',false)}
+function restSync(){const raw=JJret('restState');let st=null;try{st=raw?JSON.parse(raw):null}catch(e){}
+  if(st&&st.end>Date.now()){if(!rest||rest.end!==st.end){rest={end:st.end,total:st.total||Math.round((st.end-Date.now())/1000),name:st.name||'Exercise',done:false,native:true};$('#rest').hidden=false;clearInterval(restIv);restIv=setInterval(restTick,250);restTick()}}
+  else if(rest&&rest.native&&!rest.done&&rest.end>Date.now())stopRest(true)}
 function restTick(){if(!rest)return;const left=Math.max(0,Math.ceil((rest.end-Date.now())/1000));
   $('#rsName').textContent=left>0?`Rest · ${rest.name}`:'Rest done — next set';$('#rsTime').textContent=left>0?mmss(left):'Go';
   $('#rsProg').style.width=(100-Math.min(100,left/rest.total*100))+'%';$('#rest').classList.toggle('fin',left<=0);
-  if(left<=0&&!rest.done){rest.done=true;beep();JJcall('vibrate',700);try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}setTimeout(()=>{if(rest&&rest.done)stopRest()},4000)}}
+  if(left<=0&&!rest.done){rest.done=true;if(!rest.native){beep();JJcall('vibrate',700);try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}}setTimeout(()=>{if(rest&&rest.done)stopRest(true)},4000)}}
 
 /* ---------- ROUTINE CARDS (tap to expand) ---------- */
 const openR=new Set();
@@ -495,14 +497,14 @@ function renderLog(){const v=$('#v-log');
   <button class="btn" data-addex style="width:100%">+ Add exercise</button>
   <div class="acts"><button class="btn pri" data-savew>Save workout</button><button class="btn" data-saver>${D.r.some(r=>key(r.name)===key(d.name)&&d.name.trim())?"Update routine":"Save as routine"}</button><button class="btn" data-discard>${armed==='discard'?'Tap again to discard':'Discard'}</button></div>`}
 function exCard(e,i){const h=hist(e.n,draft.id)[0],best=bestW(e.n,draft.id),sg=e.n.trim()?suggest(e.n,e.rg||rgFor(e.n),draft.id):null;
-  return `<div class="card ex" data-i="${i}"><div class="exh"><input class="f" autocomplete="off" data-exn="${i}" placeholder="Exercise" value="${esc(e.n)}" aria-label="Exercise name"><button class="lbbtn" data-lbopen="${i}" aria-label="Convert pounds to kg">lb</button><button class="x" data-rmex="${i}" aria-label="Remove exercise">×</button></div>
+  return `<div class="card ex" data-i="${i}"><div class="exh"><input class="f" autocomplete="off" data-exn="${i}" placeholder="Exercise" value="${esc(e.n)}" aria-label="Exercise name"><button class="x" data-rmex="${i}" aria-label="Remove exercise">×</button></div>
   ${h?`<div class="last mute"><span>Last (${esc(fmtD(h.w.date,{day:'numeric',month:'short'}))}): ${esc(h.e.s.map(setTxt).join(', '))}</span>${best?`<span>Best: ${kg(best)}kg</span>`:''}<button class="lk" data-copy="${i}">Use last time’s numbers</button></div>`:'<div class="last mute">'+(e.n.trim()?'First time logging this one':'')+'</div>'}
   ${sugBox(sg,i)}
   <div class="srow hd"><span class="n">Set</span><span class="kh">kg (±5)</span><span class="rp">Reps</span><span class="eff eh">Effort</span><span class="xh"></span></div>
   ${e.s.map((s,j)=>{const l=h&&h.e.s[j]||{},ph=sg?{w:kg(sg.w),r:sg.r}:l;return `<div class="srow"><span class="n">${j+1}</span>
    <div class="stp"><button type="button" data-step="${i}.${j}.-5" aria-label="Set ${j+1}: minus 5 kg">−</button><input class="f" inputmode="decimal" data-w="${i}.${j}" value="${esc(s.w)}" placeholder="${esc(ph.w??'')}" aria-label="Set ${j+1} weight in kg"><button type="button" data-step="${i}.${j}.5" aria-label="Set ${j+1}: plus 5 kg">+</button></div>
    <input class="f rp" inputmode="numeric" data-r="${i}.${j}" value="${esc(s.r)}" placeholder="${esc(ph.r??'')}" aria-label="Set ${j+1} reps">
-   <div class="eff"><span class="el">Effort</span><div class="seg" role="group" aria-label="Set ${j+1} effort">${[1,2,3].map(n=>`<button class="d${n}" data-d="${i}.${j}.${n}" aria-pressed="${s.d===n}" title="${DIFF[n]}">${n}</button>`).join('')}</div></div>
+   <div class="eff"><span class="el">Effort</span><div class="seg" role="group" aria-label="Set ${j+1} effort">${[1,2,3].map(n=>`<button class="d${n}" data-d="${i}.${j}.${n}" aria-pressed="${s.d===n}" title="${DIFF[n]}">${n}</button>`).join('')}</div><button class="lbs" data-lbopen="${i}.${j}" aria-label="Set ${j+1}: convert pounds to kg">lb</button></div>
    <button class="x" data-rms="${i}.${j}" aria-label="Remove set ${j+1}">×</button></div>
    <div class="pbw" data-pb="${i}.${j}" style="margin:-2px 0 8px 30px">${pbTag(e,s,best,h&&h.e.s[j])}</div>`}).join('')}
   <button class="btn sm" data-adds="${i}">+ Add set</button></div>`}
@@ -614,7 +616,7 @@ document.addEventListener('input',ev=>{const t=ev.target,d=t.dataset;if(t===sugI
 document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.exn===undefined||!draft)return;const i=+t.dataset.exn;
   setTimeout(()=>{const c=document.querySelector(`.ex[data-i="${i}"]`);if(!c||!draft.ex[i])return;const a=document.activeElement,sel=a&&a.dataset&&c.contains(a)?Object.entries(a.dataset)[0]:null;
     c.outerHTML=exCard(draft.ex[i],i);fillList();if(sel){const n=document.querySelector(`[data-${sel[0]}="${sel[1]}"]`);if(n)n.focus()}},0)});
-document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;if(d.lbopen!==undefined){lbOpen(+d.lbopen);return}if(d.lbclose!==undefined){lbClose();return}if(d.lbuse){lbUse(d.lbuse);return}if(d.eq){sugEq=sugEq===d.eq?'':d.eq;renderSug();return}if(d.sg){pickSug(+d.sg);return}const prev=armed;armed=null;
+document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;if(d.lbopen!==undefined){lbOpen(d.lbopen);return}if(d.lbclose!==undefined){lbClose();return}if(d.lbuse){lbUse(d.lbuse);return}if(d.eq){sugEq=sugEq===d.eq?'':d.eq;renderSug();return}if(d.sg){pickSug(+d.sg);return}const prev=armed;armed=null;
   if(d.start!==undefined)startW(d.start);
   else if(d.step){const[i,j,dl]=ij(d.step),s=draft.ex[i].s[j],inp=$(`[data-w="${i}.${j}"]`);const base=s.w!==''?num(s.w):num(inp&&inp.placeholder);setW(i,j,kg(Math.max(0,base+dl)))}
   else if(d.addex!==undefined){draft.ex.push({n:'',s:blank3()});saveDraft();render();const ins=document.querySelectorAll('[data-exn]');ins[ins.length-1].focus()}
@@ -626,7 +628,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
   else if(d.apply!==undefined){const i=+d.apply,e=draft.ex[i],sg=suggest(e.n,e.rg||rgFor(e.n),draft.id);if(sg){e.s.forEach(x=>{x.w=kg(sg.w)});saveDraft();const c=document.querySelector(`.ex[data-i="${i}"]`);if(c)c.outerHTML=exCard(e,i);toast(`Set to ${kg(sg.w)}kg — aim for ${sg.r} reps`)}}
   else if(d.addplan){addPlan(d.addplan);toast('Added to your routines');render()}
   else if(d.planstart){if(draft&&!confirmSwap())return;const r=addPlan(d.planstart);startW(r.id);location.hash='log'}
-  else if(d.rplus!==undefined){if(rest){rest.end+=30000;rest.total+=30;rest.done=false;restTick()}}
+  else if(d.rplus!==undefined){if(rest){rest.end=Math.max(rest.end,Date.now())+30000;rest.total+=30;rest.done=false;if(rest.native)JJret('restStart',rest.end,rest.total,rest.name);restTick()}}
   else if(d.rskip!==undefined)stopRest();
   else if(d.resttog!==undefined){LS.set('gt-rest',!restOn());if(!restOn())stopRest();toast(restOn()?'Rest timer on':'Rest timer off');render()}
   else if(d.hcconnect!==undefined){hcMsg='';hc('request').then(r=>{hcLast=r;return hcRefresh()}).then(()=>{if(hcSt&&!hcSt.granted){hcMsg=hcLast&&hcLast.launched===false?`The permission screen couldn’t open (${hcLast.error||'unknown error'}).`:'The permission screen closed without access being given.';softRender()}})}
@@ -686,7 +688,7 @@ document.addEventListener('keydown',e=>{if(e.target!==sugIn)return;const bs=[...
 
 /* ---------- DATA ---------- */
 mode='local';D.w=LS.get('gt-w')||[];D.r=LS.get('gt-r')||[];
-route();hcRefresh();$('#hdate').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
+route();restSync();hcRefresh();$('#hdate').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
 }
 </script>
 </body>

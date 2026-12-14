@@ -74,6 +74,29 @@ public class MainActivity extends Activity {
             return isNight() ? "dark" : "light";
         }
 
+        /** Starts or moves the lock-screen countdown. Returns "ok" when notifications can show. */
+        @JavascriptInterface
+        public String restStart(String endMs, String totalSec, String name) {
+            askForNotifications();
+            try {
+                RestTimer.start(MainActivity.this, Long.parseLong(endMs.split("\\.")[0]),
+                        (int) Double.parseDouble(totalSec), name == null ? "Exercise" : name);
+            } catch (Exception e) {
+                return "error";
+            }
+            return RestTimer.canNotify(MainActivity.this) ? "ok" : "no";
+        }
+
+        @JavascriptInterface
+        public void restStop() {
+            RestTimer.stop(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public String restState() {
+            return RestTimer.state(MainActivity.this);
+        }
+
         @JavascriptInterface
         public String version() {
             try {
@@ -91,6 +114,22 @@ public class MainActivity extends Activity {
                 public void run() {
                     if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                     else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                }
+            });
+        }
+    }
+
+    private boolean askedNotifications = false;
+
+    /** Android 13+: ask once for permission to show the rest countdown. */
+    private void askForNotifications() {
+        if (Build.VERSION.SDK_INT >= 33 && !askedNotifications
+                && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            askedNotifications = true;
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 77);
                 }
             });
         }
