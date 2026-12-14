@@ -52,11 +52,7 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(health, "JJH");
 
         setContentView(web);
-        if (state != null) {
-            web.restoreState(state);
-        } else {
-            web.loadUrl(HOME);
-        }
+        web.loadUrl(HOME);
     }
 
     /** Small helpers the page calls during the rest timer. */
@@ -70,6 +66,12 @@ public class MainActivity extends Activity {
             } else {
                 v.vibrate(Math.max(50, Math.min(ms, 2000)));
             }
+        }
+
+        /** "dark" or "light", from the phone's real setting. */
+        @JavascriptInterface
+        public String theme() {
+            return isNight() ? "dark" : "light";
         }
 
         @JavascriptInterface
@@ -91,6 +93,20 @@ public class MainActivity extends Activity {
                     else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 }
             });
+        }
+    }
+
+    private boolean isNight() {
+        return (getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Coming back from another screen (such as Health Connect): re-apply the phone's light/dark mode.
+        if (web != null) {
+            web.evaluateJavascript("window.__jjTheme&&window.__jjTheme('" + (isNight() ? "dark" : "light") + "')", null);
         }
     }
 

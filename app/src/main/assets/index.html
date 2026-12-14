@@ -6,6 +6,7 @@
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f4f5">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#140d09">
 <title>JJ Tracker</title>
+<script>try{window.__jjTheme=function(t){if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)};if(window.JJ&&window.JJ.theme)window.__jjTheme(String(window.JJ.theme()))}catch(e){}</script>
 <style>
 /* VOICE: quiet, minimal, built for thumbs between sets.
    IDEA: a training notebook lit by a warm ember glow.
@@ -111,7 +112,11 @@ main.wrap{padding-top:clamp(36px,6vw,52px);padding-bottom:110px}
 .hcp{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:12px 14px;border-radius:12px;background:var(--field);border:1px dashed var(--acc)}.hcp span{font-size:14px;font-weight:600}.hcp .btn{flex:none}
 .hcerr{padding:10px 12px;border-radius:12px;background:var(--field);border-left:3px solid var(--b3);font-size:14px}
 .ver{text-align:center;font-size:12.5px;color:var(--mute);margin:22px 0 0}
-.wcardw{margin:0 0 18px}.wcardw p{margin:0 0 12px}
+.wcardw{margin:0 0 18px}
+.wmini{margin-top:18px;border:1px solid var(--line);border-radius:16px;background:var(--card);overflow:hidden}
+.whead{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;padding:12px 20px;border:0;background:none;cursor:pointer;text-align:left}
+.whead span{display:grid;gap:1px}.whead small{font-size:13px;color:var(--mute)}.wmini.open .chev{transform:rotate(90deg);color:var(--acc)}
+.wbody{padding:4px 20px 18px;border-top:1px solid var(--line)}.wbody p{margin:12px 0}.wcardw p{margin:0 0 12px}
 .tfoot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.tfoot span{font-size:13px;color:var(--mute)}.tfoot .btn{flex:1 1 220px}
 .vkey{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:-4px 0 10px}.vkey i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
 .vlo{background:var(--dn)}.vok{background:var(--up)}.vhi{background:var(--mute)}
@@ -423,6 +428,9 @@ function hcPrompt(){if(!HC||!hcSt)return'';
   if(hcSt.state==='update')return `<div class="hcp"><span>Install or update Health Connect to use your watch data</span><button class="btn sm" data-hcstore>Play Store</button></div>`;
   return''}
 function verLine(){let v='';try{v=window.JJ&&window.JJ.version?String(window.JJ.version()):''}catch(e){}return v?`<p class="ver">JJ Tracker ${esc(v)}</p>`:''}
+let wOpen=false;
+const WNOTE='Heart rate is matched to the time between starting and saving a workout, so it only appears on workouts logged from version 2.1 on. Readiness tips use simple rules (under 6 hours’ sleep, resting heart rate 7+ above your usual, HRV 25% below), not medical advice.';
+const watchTop=()=>hcSt&&hcSt.granted?'':watchCard(),watchBottom=()=>hcSt&&hcSt.granted?watchCard():'';
 function watchCard(){if(!HC)return'';const s=hcSt;let body;
   if(!s&&!hcTried)body='<p class="mute">Checking Health Connect…</p>';
   else if(!s)body='<p>Health Connect didn’t respond.</p><div class="acts" style="margin-top:0"><button class="btn pri" data-hcretry>Try again</button><button class="btn" data-hcsettings>Open Health Connect</button></div>';
@@ -435,6 +443,7 @@ function watchCard(){if(!HC)return'';const s=hcSt;let body;
   else body=`<p>Connected. Heart rate shows on workouts in History, and sleep and recovery feed the Today card.</p>
     ${hcReady&&readiness().chips.length?`<div class="dchips">${readiness().chips.map(c=>`<span>${esc(c)}</span>`).join('')}</div>`:'<p class="mute">No recent sleep or recovery data yet. In the Google Health app, check that sharing to Health Connect is turned on.</p>'}
     <button class="btn" data-hcsettings>Manage permissions</button>`;
+  if(s&&s.granted)return `<div class="wmini${wOpen?' open':''}"><button class="whead" data-wtog aria-expanded="${wOpen}"><span><b>Watch data</b><small>Connected · Google Health</small></span><span class="chev" aria-hidden="true">›</span></button>${wOpen?`<div class="wbody">${body}<p class="mute" style="font-size:13px;margin:12px 0 0">${WNOTE}</p></div>`:''}</div>`;
   return `<div class="card wcardw"><div class="ph"><div><h3>Watch data</h3><p>From Google Health via Health Connect</p></div></div>${body}
   <p class="mute" style="font-size:13px;margin:12px 0 0">Heart rate is matched to the time between starting and saving a workout, so it only appears on workouts logged from this update on. Readiness tips use simple rules (under 6 hours’ sleep, resting heart rate 7+ above your usual, HRV 25% below), not medical advice.</p></div>`}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)hcRefresh()});
@@ -529,7 +538,7 @@ function wCard(w){const sets=w.ex.reduce((a,e)=>a+e.s.length,0);
 /* ---------- PROGRESS ---------- */
 function series(n){return hist(n).map(h=>{let top=0,tr=0,est=0;for(const s of h.e.s){const w=num(s.w),r=num(s.r);if(r<=0)continue;if(w>top||(w===top&&r>tr)){top=w;tr=r}est=Math.max(est,e1rm(w,r))}return{date:h.w.date,top,tr,est}}).filter(p=>p.top>0).reverse()}
 function renderProgress(){const v=$('#v-progress'),ns=names();
-  if(!ns.length){v.innerHTML=`<div class="sec-h"><h2>Progress</h2></div>${todayCard()}${watchCard()}<div class="empty">Log a workout and your weekly sets, strength chart and personal bests will appear here.</div>${sciBox()}${verLine()}`;return}
+  if(!ns.length){v.innerHTML=`<div class="sec-h"><h2>Progress</h2></div>${todayCard()}${watchTop()}<div class="empty">Log a workout and your weekly sets, strength chart and personal bests will appear here.</div>${watchBottom()}${sciBox()}${verLine()}`;return}
   if(!ns.some(n=>key(n)===key(pEx)))pEx=ns[0];
   const sr=series(pEx),val=p=>metric==='top'?p.top:p.est;
   const bw=sr.reduce((b,p)=>p.top>b.top||(p.top===b.top&&p.tr>b.tr)?p:b,{top:0,tr:0}),be=sr.reduce((b,p)=>p.est>b.est?p:b,{est:0});
@@ -538,7 +547,7 @@ function renderProgress(){const v=$('#v-progress'),ns=names();
   const all=sorted(),now=new Date(),mc=all.filter(w=>{const d=parseD(w.date);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()}).length,ago=all[0]?Math.round((parseD(today())-parseD(all[0].date))/864e5):null;
   v.innerHTML=`<div class="sec-h"><h2>Progress</h2></div>
   ${todayCard()}
-  ${watchCard()}
+  ${watchTop()}
   <div class="stats s3"><div class="stat"><small>This month</small><b>${mc}</b><span> sessions</span></div>
   <div class="stat"><small>All time</small><b>${all.length}</b><span> workouts</span></div>
   <div class="stat"><small>Last trained</small><b>${ago===null?'—':ago<=0?'Today':ago===1?'1 day':ago+' days'}</b><span>${ago>1?' ago':''}</span></div></div>
@@ -556,6 +565,7 @@ function renderProgress(){const v=$('#v-progress'),ns=names();
   <div class="card"><div class="ph"><div><h3>Personal bests</h3><p>Your heaviest set for every exercise</p></div></div>
   <table class="stack"><thead><tr><th>Exercise</th><th class="r">Best set</th><th class="r">Est. 1RM</th><th>Date</th></tr></thead><tbody>
   ${pbs.map(p=>`<tr><td><b>${esc(p.n)}</b></td><td class="r">${kg(p.b.top)}kg × ${p.b.tr}</td><td class="r">${kg(p.e)}kg</td><td>${esc(fmtD(p.b.date,{day:'numeric',month:'short',year:'numeric'}))}</td></tr>`).join('')}</tbody></table></div>
+  ${watchBottom()}
   ${sciBox()}${verLine()}`;
   const s=$('#chart');if(ro)ro.disconnect();ro=new ResizeObserver(()=>draw(s,sr,val));ro.observe(s)}
 function draw(s,sr,val){const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
@@ -620,6 +630,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
   else if(d.rskip!==undefined)stopRest();
   else if(d.resttog!==undefined){LS.set('gt-rest',!restOn());if(!restOn())stopRest();toast(restOn()?'Rest timer on':'Rest timer off');render()}
   else if(d.hcconnect!==undefined){hcMsg='';hc('request').then(r=>{hcLast=r;return hcRefresh()}).then(()=>{if(hcSt&&!hcSt.granted){hcMsg=hcLast&&hcLast.launched===false?`The permission screen couldn’t open (${hcLast.error||'unknown error'}).`:'The permission screen closed without access being given.';softRender()}})}
+  else if(d.wtog!==undefined){wOpen=!wOpen;render()}
   else if(d.hcretry!==undefined){hcSt=null;hcTried=false;render();hcRefresh()}
   else if(d.hcsettings!==undefined){try{window.JJH.openSettings()}catch(e){}}
   else if(d.hcstore!==undefined){try{window.JJH.openStore()}catch(e){}}
