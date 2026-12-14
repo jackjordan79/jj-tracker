@@ -173,7 +173,7 @@ public final class RestTimer {
                     .addAction(new Notification.Action.Builder(icon, "+30s", broadcast(c, ACTION_PLUS, 11)).build())
                     .addAction(new Notification.Action.Builder(icon, "Skip", broadcast(c, ACTION_SKIP, 12)).build());
             android.os.Bundle extras = new android.os.Bundle();
-            extras.putBoolean(Notification.EXTRA_REQUEST_PROMOTED_ONGOING, true);
+            extras.putBoolean("android.requestPromotedOngoing", true); // Notification.EXTRA_REQUEST_PROMOTED_ONGOING (Android 16)
             b.addExtras(extras);
         } else {
             RemoteViews v = bigViews(c, "Rest", name, endMs, false);
