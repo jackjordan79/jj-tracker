@@ -2,6 +2,7 @@ package com.jj.tracker;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.content.res.Configuration;
 import android.os.Build;
 import android.os.VibrationEffect;
@@ -18,6 +19,7 @@ import android.webkit.WebViewClient;
 public class MainActivity extends Activity {
     private static final String HOME = "file:///android_asset/index.html";
     private WebView web;
+    private HealthBridge health;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -46,6 +48,8 @@ public class MainActivity extends Activity {
         });
 
         web.addJavascriptInterface(new Bridge(), "JJ");
+        health = new HealthBridge(this, web);
+        web.addJavascriptInterface(health, "JJH");
 
         setContentView(web);
         if (state != null) {
@@ -99,7 +103,18 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == HealthBridge.REQUEST_CODE && health != null) {
+            health.onPermissionResult(resultCode, data);
+        }
+    }
+
+    @Override
     protected void onDestroy() {
+        if (health != null) {
+            health.destroy();
+        }
         if (web != null) {
             web.destroy();
         }

@@ -1,17 +1,18 @@
 plugins {
     id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
 }
 
 android {
     namespace 'com.jj.tracker'
-    compileSdk 34
+    compileSdk 35
 
     defaultConfig {
         applicationId 'com.jj.tracker'
-        minSdk 24
+        minSdk 26
         targetSdk 34
-        versionCode 7
-        versionName '2.0'
+        versionCode 8
+        versionName '2.1'
     }
 
     // A fixed signing key, so every new build installs over the old one
@@ -37,8 +38,18 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+
     lint {
         checkReleaseBuilds false
         abortOnError false
     }
+}
+
+dependencies {
+    // Reads watch data that Google Health saves to Health Connect on the phone.
+    implementation 'androidx.health.connect:connect-client:1.1.0'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1'
 }

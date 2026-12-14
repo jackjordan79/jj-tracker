@@ -105,6 +105,10 @@ main.wrap{padding-top:clamp(36px,6vw,52px);padding-bottom:110px}
 .today.rest,.today.done{background:var(--card)}
 .today small{font-size:13px;font-weight:600;color:var(--acc)}.today h3{font-size:clamp(22px,5vw,26px);margin:4px 0 6px}.today p{margin:0;color:var(--mute);font-size:15px;line-height:1.45}.today p b{color:var(--ink)}
 .dchips{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}.dchips span{font-size:13px;padding:5px 10px;border-radius:99px;background:var(--field);border:1px solid var(--line);color:var(--mute);white-space:nowrap}.dchips span.on{border-color:var(--acc);color:var(--ink);font-weight:600}
+.tnote{margin:10px 0 0!important;padding:10px 12px;border-radius:12px;background:var(--field);border-left:3px solid var(--b2);color:var(--ink)!important;font-size:14px!important}
+.wchips{margin-top:-6px}.wchips .wl{background:none!important;border:0!important;padding-left:0!important;font-weight:600}
+.hrl{display:flex;align-items:center;gap:6px;margin:-8px 0 14px;font-size:14px;color:var(--mute)}.hrh{color:var(--b3);font-size:15px}
+.wcardw{margin-top:18px}.wcardw p{margin:0 0 12px}
 .tfoot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.tfoot span{font-size:13px;color:var(--mute)}.tfoot .btn{flex:1 1 220px}
 .vkey{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:-4px 0 10px}.vkey i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
 .vlo{background:var(--dn)}.vok{background:var(--up)}.vhi{background:var(--mute)}
@@ -353,20 +357,25 @@ function routineFor(id){const P=PLAN[id];let best=null,bs=0;for(const r of D.r){
 function recommend(){const dates=[...new Set(D.w.map(w=>w.date))],td=today(),v=weekly();
   const info=PLAN_IDS.map(id=>{const l=lastFor(id);return{id,name:PLAN[id].name,ago:l==null?Infinity:daysAgo(l),vol:PLAN[id].main.reduce((a,m)=>a+(v[m]||0),0)/PLAN[id].main.length}});
   const pick=[...info].sort((a,b)=>(b.ago-a.ago)||(a.vol-b.vol))[0],done=dates.includes(td),last7=dates.filter(x=>{const a=daysAgo(x);return a>=0&&a<=6}).length;
-  let streak=0;const t=parseD(td);for(let i=1;i<10;i++){const d=ymd(new Date(t.getFullYear(),t.getMonth(),t.getDate()-i));if(dates.includes(d))streak++;else break}
+  const act=new Set(dates.concat(cardioDays()));let streak=0;const t=parseD(td);for(let i=1;i<10;i++){const d=ymd(new Date(t.getFullYear(),t.getMonth(),t.getDate()-i));if(act.has(d))streak++;else break}
   let mode='train',why=pick.ago===Infinity?`You haven't logged this day yet, so it's first in line.`:`It has rested the longest — last trained ${agoTxt(pick.ago)}.`;
   if(done){mode='done';why='Nice work today.'}
-  else if(streak>=3){mode='rest';why=`You've trained ${streak} days in a row. A rest day helps you recover and come back stronger.`}
+  else if(streak>=3){mode='rest';why=`You've trained ${streak} days in a row${cardioDays().length?' (including activities from your watch)':''}. A rest day helps you recover and come back stronger.`}
   else if(last7>=TARGET_DAYS){mode='rest';why=`You've already done ${last7} sessions in the last 7 days, hitting your target of ${TARGET_DAYS}.`}
   else if(pick.ago<2){mode='rest';why='Every muscle group was trained in the last 48 hours, so give them a day to recover.'}
-  return{mode,why,pick,info,last7}}
+  const rd=readiness();let note='';
+  if(rd&&mode==='train'&&rd.f.length>=2){mode='rest';why=`Your watch shows ${rd.f.slice(0,-1).join(', ')} and ${rd.f[rd.f.length-1]}. Your body may still be recovering, so today could be a rest day.`}
+  else if(rd&&mode==='train'&&rd.f.length===1)note=`Your watch shows ${rd.f[0]}. Consider a lighter session today — stop sets with 2–3 reps left.`;
+  return{mode,why,note,pick,info,last7,rd}}
 function agoTxt(a){return a===Infinity?'not yet':a<=0?'today':a===1?'yesterday':a+' days ago'}
 function todayCard(){const R=recommend(),p=R.pick,rt=routineFor(p.id);
   const head=R.mode==='train'?`Today: ${p.name}`:R.mode==='done'?'Done for today':'Rest day';
   const btn=rt?`<button class="btn ${R.mode==='train'?'pri':''}" data-rstart="${esc(rt.id)}">${R.mode==='train'?'Start':'Train anyway:'} ${esc(rt.name)}</button>`
     :`<button class="btn ${R.mode==='train'?'pri':''}" data-planstart="${p.id}">${R.mode==='train'?'Add and start':'Train anyway:'} ${p.name}</button>`;
   return `<div class="today ${R.mode}"><small>${R.mode==='train'?'Suggested for today':R.mode==='done'?'Today':'Suggested for today'}</small><h3>${esc(head)}</h3><p>${esc(R.why)}${R.mode!=='train'?` Next session: <b>${esc(p.name)}</b>.`:''}</p>
+  ${R.note?`<p class="tnote">${esc(R.note)}</p>`:''}
   <div class="dchips">${R.info.map(d=>`<span class="${d.id===p.id?'on':''}">${esc(d.name)} · ${agoTxt(d.ago)}</span>`).join('')}</div>
+  ${R.rd&&R.rd.chips.length?`<div class="dchips wchips"><span class="wl">From your watch</span>${R.rd.chips.map(c=>`<span>${esc(c)}</span>`).join('')}</div>`:''}
   <div class="tfoot"><span>${R.last7} of ${TARGET_DAYS} sessions in the last 7 days</span>${R.mode==='done'?'':btn}</div></div>`}
 function addPlan(id){const P=PLAN[id],had=D.r.find(r=>r.plan===id);if(had)return had;const name=D.r.some(r=>key(r.name)===key(P.name))?P.name+' (suggested)':P.name;
   const r={id:uid('r'),name,plan:id,ex:P.ex.map(([n,sets,rg])=>({n,sets,rg}))};put('r',r);return r}
@@ -382,6 +391,40 @@ function sciBox(){return `<details class="sci"><summary>How the suggestions work
   <li><b>Rest:</b> about 3 minutes for big compound lifts and 90 seconds for isolation. Studies found longer rests helped strength and growth, with little extra benefit beyond 90 seconds for growth.</li>
   <li><b>Stalls:</b> no progress for 3 sessions at the same weight suggests dropping about 10% and building back up. This is common coaching practice rather than a research-proven figure.</li></ul>
   <p class="mute">These are evidence-based defaults from group averages, not a personal programme.</p></details>`}
+
+/* ---------- WATCH DATA (Health Connect — Android app only) ----------
+   The Android app exposes window.JJH. It reads, never writes, and nothing leaves the phone. */
+const HC=typeof window.JJH==='object'&&window.JJH!==null;
+let hcSt=null,hcReady=null,hcSess=[],hcN=0;const hcCb={},hrCache=LS.get('gt-hr')||{};
+window.__jjh=(id,json)=>{const f=hcCb[id];delete hcCb[id];if(f){let v=null;try{v=JSON.parse(json)}catch(e){}f(v)}};
+function hc(m,...a){return new Promise(res=>{if(!HC)return res(null);const id='c'+(++hcN);hcCb[id]=res;try{window.JJH[m](id,...a.map(String))}catch(e){delete hcCb[id];res(null)}})}
+function softRender(){if(!(view==='log'&&draft))render()}
+async function hcRefresh(){if(!HC)return;hcSt=await hc('status');
+  if(hcSt&&hcSt.granted){const[r,se]=await Promise.all([hc('readiness'),hc('sessions',14)]);hcReady=r&&!r.error?r:null;hcSess=Array.isArray(se)?se:[];await fetchHR()}
+  softRender()}
+async function fetchHR(){const now=Date.now(),need=D.w.filter(w=>{if(!w.st||!w.en)return false;const c=hrCache[w.id];return !c||(c.none&&now-w.en<48*36e5&&now-c.at>30*6e4)}).slice(0,40);
+  if(!need.length)return;const r=await hc('workoutStats',JSON.stringify(need.map(w=>({id:w.id,st:Math.max(w.st,w.en-3*36e5),en:w.en}))));if(!r)return;
+  for(const id in r){const x=r[id]||{};hrCache[id]=x.avg?{avg:Math.round(x.avg),max:x.max?Math.round(x.max):null,kcal:x.kcal?Math.round(x.kcal):null,at:now}:{none:true,at:now}}LS.set('gt-hr',hrCache)}
+function hrLine(w){const c=hrCache[w.id];if(!c||!c.avg)return'';return `<div class="hrl"><span class="hrh" aria-hidden="true">♥</span>${c.avg} avg${c.max?` · ${c.max} max`:''} bpm${c.kcal?` · ${c.kcal} kcal`:''}</div>`}
+function cardioDays(){return [...new Set(hcSess.filter(x=>x.kind!=='strength'&&x.en-x.st>=20*6e4).map(x=>ymd(new Date(x.st))))]}
+function readiness(){const r=hcReady;if(!r)return null;const f=[],chips=[];
+  if(r.sleepMin!=null){chips.push(`Sleep ${Math.floor(r.sleepMin/60)}h ${String(r.sleepMin%60).padStart(2,'0')}m`);if(r.sleepMin<360)f.push('a short night’s sleep')}
+  if(r.rhr!=null){chips.push(`Resting HR ${Math.round(r.rhr)}${r.rhrBase?` (usual ${Math.round(r.rhrBase)})`:''}`);if(r.rhrBase&&r.rhr>=r.rhrBase+7)f.push('a higher resting heart rate than usual')}
+  if(r.hrv!=null){chips.push(`HRV ${Math.round(r.hrv)} ms${r.hrvBase?` (usual ${Math.round(r.hrvBase)})`:''}`);if(r.hrvBase&&r.hrv<=r.hrvBase*0.75)f.push('lower heart rate variability than usual')}
+  for(const x of hcSess.filter(x=>x.kind!=='strength'&&daysAgo(ymd(new Date(x.st)))<=1).slice(-2))chips.push(`${x.label} ${agoTxt(daysAgo(ymd(new Date(x.st))))} · ${Math.round((x.en-x.st)/6e4)} min`);
+  return{f,chips}}
+function watchCard(){if(!HC)return'';const s=hcSt;let body;
+  if(!s)body='<p class="mute">Checking Health Connect…</p>';
+  else if(s.state==='unavailable')body='<p>Health Connect isn’t available on this phone, so watch data can’t be read.</p>';
+  else if(s.state==='update')body='<p>Health Connect needs installing or updating before the app can read your watch data.</p><button class="btn" data-hcstore>Open Play Store</button>';
+  else if(!s.granted)body=`<p>Let JJ Tracker read heart rate, sleep, resting heart rate, HRV and workouts that your watch saves to Health Connect. It only reads, and nothing leaves your phone.</p>
+    <button class="btn pri" data-hcconnect>Connect watch data</button>`;
+  else body=`<p>Connected. Heart rate shows on workouts in History, and sleep and recovery feed the Today card.</p>
+    ${hcReady&&readiness().chips.length?`<div class="dchips">${readiness().chips.map(c=>`<span>${esc(c)}</span>`).join('')}</div>`:'<p class="mute">No recent sleep or recovery data yet. In the Google Health app, check that sharing to Health Connect is turned on.</p>'}
+    <button class="btn" data-hcsettings>Manage permissions</button>`;
+  return `<div class="card wcardw"><div class="ph"><div><h3>Watch data</h3><p>From Google Health via Health Connect</p></div></div>${body}
+  <p class="mute" style="font-size:13px;margin:12px 0 0">Heart rate is matched to the time between starting and saving a workout, so it only appears on workouts logged from this update on. Readiness tips use simple rules (under 6 hours’ sleep, resting heart rate 7+ above your usual, HRV 25% below), not medical advice.</p></div>`}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)hcRefresh()});
 
 /* ---------- REST TIMER ---------- */
 let rest=null,restIv=null,AC=null;
@@ -412,7 +455,7 @@ function setF(f,i,j,v){const ex=draft.ex[i],old=ex.s[j][f];v=String(v);ex.s[j][f
   if(j===0)ex.s.forEach((o,k)=>{if(k>0&&(o[f]===''||o[f]===old)){o[f]=v;const x=$(`[data-${f}="${i}.${k}"]`);if(x)x.value=v;updPB(i,k)}});saveDraft()}
 const setW=(i,j,v)=>setF('w',i,j,v);
 function startW(rid){const r=D.r.find(x=>x.id===rid);
-  draft={id:uid('w'),date:today(),name:r?r.name:'',rid:r?r.id:'',ex:r?r.ex.map(e=>{const rg=e.rg||DEF_RG,h=hist(e.n)[0],sg=suggest(e.n,rg),n=Math.max(num(e.sets)||3,h?h.e.s.length:0);return{n:e.n,rg,s:Array.from({length:n},(_,j)=>{const l=h&&(h.e.s[j]||h.e.s[h.e.s.length-1]);const w=sg&&sg.w>0?sg.w:l&&num(l.w)>0?num(l.w):0;return{w:w?kg(w):'',r:'',d:0}})}}):[{n:'',s:blank3()}]};
+  draft={id:uid('w'),st:Date.now(),date:today(),name:r?r.name:'',rid:r?r.id:'',ex:r?r.ex.map(e=>{const rg=e.rg||DEF_RG,h=hist(e.n)[0],sg=suggest(e.n,rg),n=Math.max(num(e.sets)||3,h?h.e.s.length:0);return{n:e.n,rg,s:Array.from({length:n},(_,j)=>{const l=h&&(h.e.s[j]||h.e.s[h.e.s.length-1]);const w=sg&&sg.w>0?sg.w:l&&num(l.w)>0?num(l.w):0;return{w:w?kg(w):'',r:'',d:0}})}}):[{n:'',s:blank3()}]};
   saveDraft();render()}
 function renderLog(){const v=$('#v-log');
   if(!draft){const last=sorted()[0];
@@ -449,7 +492,7 @@ function saveAsRoutine(){const d=draft,name=d.name.trim();if(!name){toast('Give 
 function finishW(){const d=draft;
   const ex=d.ex.map(e=>({n:e.n.trim(),s:e.s.filter(s=>num(s.r)>0).map(s=>({w:num(s.w),r:num(s.r),d:s.d||0}))})).filter(e=>e.n&&e.s.length);
   if(!ex.length){toast('Add at least one exercise with a set');return}
-  put('w',{id:d.id,date:d.date||today(),name:d.name.trim()||'Workout',rid:d.rid||'',ex,t:Date.now()});
+  const en=d.en||Date.now(),st=d.st||null;put('w',{id:d.id,date:d.date||today(),name:d.name.trim()||'Workout',rid:d.rid||'',ex,t:Date.now(),st,en});
   draft=null;saveDraft();stopRest();toast('Workout saved');location.hash='history'}
 
 /* ---------- HISTORY ---------- */
@@ -466,14 +509,14 @@ function renderHistory(){const v=$('#v-history'),all=sorted();
   ${calSel?`<p class="ctl" style="margin:0 0 12px"><span>Showing ${esc(fmtD(calSel))}</span><button class="btn sm" data-clear>Show all</button></p>`:''}
   <div class="stack-g">${list.length?list.map(wCard).join(''):`<div class="empty">${all.length?'Nothing logged on this day.':'No workouts yet. Start one from the Log tab.'}</div>`}</div>`}
 function wCard(w){const sets=w.ex.reduce((a,e)=>a+e.s.length,0);
-  return `<div class="card wcard"><h3>${esc(w.name)}</h3><div class="meta">${esc(fmtD(w.date))} · ${w.ex.length} exercise${w.ex.length===1?'':'s'} · ${sets} set${sets===1?'':'s'}</div>
+  return `<div class="card wcard"><h3>${esc(w.name)}</h3><div class="meta">${esc(fmtD(w.date))} · ${w.ex.length} exercise${w.ex.length===1?'':'s'} · ${sets} set${sets===1?'':'s'}${w.st&&w.en?` · ${Math.max(1,Math.round((w.en-w.st)/6e4))} min`:''}</div>${hrLine(w)}
   ${w.ex.map(e=>`<div class="wex"><b>${esc(e.n)}</b><div class="chips">${e.s.map(s=>`<span class="chip e${s.d||0}" title="${DIFF[s.d]||'No effort set'}">${esc(setTxt(s))}</span>`).join('')}</div></div>`).join('')}
   <div class="row-acts"><button class="btn sm" data-edit="${esc(w.id)}">Edit</button><button class="btn sm" data-delw="${esc(w.id)}">${armed==='w'+w.id?'Tap again to delete':'Delete'}</button></div></div>`}
 
 /* ---------- PROGRESS ---------- */
 function series(n){return hist(n).map(h=>{let top=0,tr=0,est=0;for(const s of h.e.s){const w=num(s.w),r=num(s.r);if(r<=0)continue;if(w>top||(w===top&&r>tr)){top=w;tr=r}est=Math.max(est,e1rm(w,r))}return{date:h.w.date,top,tr,est}}).filter(p=>p.top>0).reverse()}
 function renderProgress(){const v=$('#v-progress'),ns=names();
-  if(!ns.length){v.innerHTML=`<div class="sec-h"><h2>Progress</h2></div>${todayCard()}<div class="empty">Log a workout and your weekly sets, strength chart and personal bests will appear here.</div>${sciBox()}`;return}
+  if(!ns.length){v.innerHTML=`<div class="sec-h"><h2>Progress</h2></div>${todayCard()}<div class="empty">Log a workout and your weekly sets, strength chart and personal bests will appear here.</div>${watchCard()}${sciBox()}`;return}
   if(!ns.some(n=>key(n)===key(pEx)))pEx=ns[0];
   const sr=series(pEx),val=p=>metric==='top'?p.top:p.est;
   const bw=sr.reduce((b,p)=>p.top>b.top||(p.top===b.top&&p.tr>b.tr)?p:b,{top:0,tr:0}),be=sr.reduce((b,p)=>p.est>b.est?p:b,{est:0});
@@ -499,6 +542,7 @@ function renderProgress(){const v=$('#v-progress'),ns=names();
   <div class="card"><div class="ph"><div><h3>Personal bests</h3><p>Your heaviest set for every exercise</p></div></div>
   <table class="stack"><thead><tr><th>Exercise</th><th class="r">Best set</th><th class="r">Est. 1RM</th><th>Date</th></tr></thead><tbody>
   ${pbs.map(p=>`<tr><td><b>${esc(p.n)}</b></td><td class="r">${kg(p.b.top)}kg × ${p.b.tr}</td><td class="r">${kg(p.e)}kg</td><td>${esc(fmtD(p.b.date,{day:'numeric',month:'short',year:'numeric'}))}</td></tr>`).join('')}</tbody></table></div>
+  ${watchCard()}
   ${sciBox()}`;
   const s=$('#chart');if(ro)ro.disconnect();ro=new ResizeObserver(()=>draw(s,sr,val));ro.observe(s)}
 function draw(s,sr,val){const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
@@ -562,6 +606,9 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
   else if(d.rplus!==undefined){if(rest){rest.end+=30000;rest.total+=30;rest.done=false;restTick()}}
   else if(d.rskip!==undefined)stopRest();
   else if(d.resttog!==undefined){LS.set('gt-rest',!restOn());if(!restOn())stopRest();toast(restOn()?'Rest timer on':'Rest timer off');render()}
+  else if(d.hcconnect!==undefined){hc('request').then(()=>hcRefresh())}
+  else if(d.hcsettings!==undefined){try{window.JJH.openSettings()}catch(e){}}
+  else if(d.hcstore!==undefined){try{window.JJH.openStore()}catch(e){}}
   else if(d.savew!==undefined)finishW();
   else if(d.saver!==undefined)saveAsRoutine();
   else if(d.discard!==undefined){if(prev==='discard'){draft=null;saveDraft();stopRest();render()}else{armed='discard';render()}}
@@ -614,7 +661,7 @@ document.addEventListener('keydown',e=>{if(e.target!==sugIn)return;const bs=[...
 
 /* ---------- DATA ---------- */
 mode='local';D.w=LS.get('gt-w')||[];D.r=LS.get('gt-r')||[];
-route();$('#hdate').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
+route();hcRefresh();$('#hdate').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
 }
 </script>
 </body>
