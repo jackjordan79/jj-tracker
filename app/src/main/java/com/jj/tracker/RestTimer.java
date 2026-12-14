@@ -27,7 +27,8 @@ public final class RestTimer {
     static final String ACTION_PLUS = "com.jj.tracker.REST_PLUS";
     static final String ACTION_SKIP = "com.jj.tracker.REST_SKIP";
     static final String ACTION_DISMISS = "com.jj.tracker.REST_DISMISS";
-    private static final String CH_LIVE = "rest_live";
+    private static final String CH_LIVE = "rest_countdown"; // default importance so the icon shows in the status bar
+    private static final String OLD_CH_LIVE = "rest_live";
     private static final String CH_DONE = "rest_done";
     private static final int NOTIF_ID = 7001;
     private static final int ACCENT = 0xFFFF7A3D;
@@ -40,9 +41,13 @@ public final class RestTimer {
 
     private static void channels(Context c) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
+        if (nm.getNotificationChannel(OLD_CH_LIVE) != null) nm.deleteNotificationChannel(OLD_CH_LIVE);
         if (nm.getNotificationChannel(CH_LIVE) == null) {
-            NotificationChannel live = new NotificationChannel(CH_LIVE, "Rest timer countdown", NotificationManager.IMPORTANCE_LOW);
+            // Default importance (not low) so Android shows the icon in the status bar; silent and no buzz.
+            NotificationChannel live = new NotificationChannel(CH_LIVE, "Rest timer countdown", NotificationManager.IMPORTANCE_DEFAULT);
             live.setDescription("Shows the rest countdown in the notification bar and on the lock screen.");
+            live.setSound(null, null);
+            live.enableVibration(false);
             live.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
             live.setShowBadge(false);
             nm.createNotificationChannel(live);
@@ -126,25 +131,30 @@ public final class RestTimer {
     }
 
     /** Clock-style layout: logo, title, subtitle, big countdown (or "Go"), two pill buttons. */
-    private static RemoteViews bigViews(Context c, String title, String sub, long endMs, boolean done) {
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.notif_rest);
+    private static RemoteViews views(Context c, int layout, String title, String sub, long endMs, boolean done) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), layout);
+        boolean buttons = layout == R.layout.notif_rest;
         v.setTextViewText(R.id.title, title);
         v.setTextViewText(R.id.sub, sub);
         if (done) {
             v.setViewVisibility(R.id.chrono, View.GONE);
             v.setViewVisibility(R.id.go, View.VISIBLE);
-            v.setTextViewText(R.id.btn_left, "+30s rest");
-            v.setTextViewText(R.id.btn_right, "Done");
-            v.setOnClickPendingIntent(R.id.btn_left, broadcast(c, ACTION_PLUS, 11));
-            v.setOnClickPendingIntent(R.id.btn_right, broadcast(c, ACTION_DISMISS, 13));
+            if (buttons) {
+                v.setTextViewText(R.id.btn_left, "+30s rest");
+                v.setTextViewText(R.id.btn_right, "Done");
+                v.setOnClickPendingIntent(R.id.btn_left, broadcast(c, ACTION_PLUS, 11));
+                v.setOnClickPendingIntent(R.id.btn_right, broadcast(c, ACTION_DISMISS, 13));
+            }
         } else {
             long base = SystemClock.elapsedRealtime() + Math.max(0, endMs - System.currentTimeMillis());
             v.setChronometer(R.id.chrono, base, null, true);
             v.setChronometerCountDown(R.id.chrono, true);
             v.setViewVisibility(R.id.chrono, View.VISIBLE);
             v.setViewVisibility(R.id.go, View.GONE);
-            v.setOnClickPendingIntent(R.id.btn_left, broadcast(c, ACTION_PLUS, 11));
-            v.setOnClickPendingIntent(R.id.btn_right, broadcast(c, ACTION_SKIP, 12));
+            if (buttons) {
+                v.setOnClickPendingIntent(R.id.btn_left, broadcast(c, ACTION_PLUS, 11));
+                v.setOnClickPendingIntent(R.id.btn_right, broadcast(c, ACTION_SKIP, 12));
+            }
         }
         return v;
     }
@@ -176,12 +186,11 @@ public final class RestTimer {
             extras.putBoolean("android.requestPromotedOngoing", true); // Notification.EXTRA_REQUEST_PROMOTED_ONGOING (Android 16)
             b.addExtras(extras);
         } else {
-            RemoteViews v = bigViews(c, "Rest", name, endMs, false);
             b.setShowWhen(false)
                     .setStyle(new Notification.DecoratedCustomViewStyle())
-                    .setCustomContentView(v)
-                    .setCustomBigContentView(v)
-                    .setCustomHeadsUpContentView(v);
+                    .setCustomContentView(views(c, R.layout.notif_rest_small, "Rest", name, endMs, false))
+                    .setCustomBigContentView(views(c, R.layout.notif_rest, "Rest", name, endMs, false))
+                    .setCustomHeadsUpContentView(views(c, R.layout.notif_rest_small, "Rest", name, endMs, false));
         }
         c.getSystemService(NotificationManager.class).notify(NOTIF_ID, b.build());
     }
@@ -207,11 +216,11 @@ public final class RestTimer {
         if ("live".equals(style) && liveSupported()) {
             b.setLargeIcon(Icon.createWithResource(c, R.mipmap.ic_launcher_round));
         } else {
-            RemoteViews v = bigViews(c, "Rest done", "Start your next set · " + name, 0, true);
+            String sub = "Start your next set · " + name;
             b.setStyle(new Notification.DecoratedCustomViewStyle())
-                    .setCustomContentView(v)
-                    .setCustomBigContentView(v)
-                    .setCustomHeadsUpContentView(v);
+                    .setCustomContentView(views(c, R.layout.notif_rest_small, "Rest done", sub, 0, true))
+                    .setCustomBigContentView(views(c, R.layout.notif_rest, "Rest done", sub, 0, true))
+                    .setCustomHeadsUpContentView(views(c, R.layout.notif_rest_small, "Rest done", sub, 0, true));
         }
         c.getSystemService(NotificationManager.class).notify(NOTIF_ID, b.build());
     }
