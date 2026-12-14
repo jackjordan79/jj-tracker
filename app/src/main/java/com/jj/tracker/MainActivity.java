@@ -1,7 +1,13 @@
 package com.jj.tracker;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.res.Configuration;
+import android.os.Build;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.webkit.WebResourceRequest;
@@ -39,11 +45,39 @@ public class MainActivity extends Activity {
             }
         });
 
+        web.addJavascriptInterface(new Bridge(), "JJ");
+
         setContentView(web);
         if (state != null) {
             web.restoreState(state);
         } else {
             web.loadUrl(HOME);
+        }
+    }
+
+    /** Small helpers the page calls during the rest timer. */
+    private class Bridge {
+        @JavascriptInterface
+        public void vibrate(int ms) {
+            Vibrator v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+            if (v == null || !v.hasVibrator()) return;
+            if (Build.VERSION.SDK_INT >= 26) {
+                v.vibrate(VibrationEffect.createOneShot(Math.max(50, Math.min(ms, 2000)), VibrationEffect.DEFAULT_AMPLITUDE));
+            } else {
+                v.vibrate(Math.max(50, Math.min(ms, 2000)));
+            }
+        }
+
+        @JavascriptInterface
+        public void keepAwake(final boolean on) {
+            // Keeps the screen on while a rest timer is counting down.
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                }
+            });
         }
     }
 
