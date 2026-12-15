@@ -328,19 +328,36 @@ textarea.f{height:auto;min-height:110px;padding:10px 12px;font-size:14px;font-fa
 .freq{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1.5px solid var(--acc)!important}
 .freq span{color:var(--acc);font-weight:600;font-size:14px}
 .fcount{background:var(--acc);color:var(--on);border-radius:10px;font-size:12px;font-weight:700;padding:1px 8px}
-.fchatbox{display:flex;flex-direction:column;gap:8px}
-.clist{display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 330px);min-height:200px;overflow-y:auto;padding:4px 2px}
-.cmsg{max-width:80%;align-self:flex-start;background:var(--field);border-radius:16px 16px 16px 4px;padding:8px 12px;display:grid;gap:2px}
-.cmsg.mine{align-self:flex-end;background:var(--acc);color:var(--on);border-radius:16px 16px 4px 16px}
-.cmsg small{font-size:12px;font-weight:600;color:var(--mute)}
-.cmsg span{font-size:16px;line-height:1.35;white-space:pre-wrap;word-break:break-word}
-.cmsg time{font-size:11px;opacity:.65;justify-self:end}
-.cpb{align-self:center;background:rgba(48,164,108,.12);color:#1f7a4d;border-radius:12px;padding:6px 12px;font-size:14px;font-weight:600}
-@media (prefers-color-scheme:dark){.cpb{color:#5fd09a}}
-.cday{align-self:center;font-size:12px;color:var(--mute);margin:6px 0 2px}
-.csend{display:flex;gap:8px}
-.csend input{flex:1}
-.csend .btn{flex:none}
+/* Chat (option A) */
+:root{--cin:#ffffff;--cinb:#e1e1e6;--n0:#c4620a;--n1:#0b7f95;--n2:#7a4fd1;--n3:#c0336b;--n4:#2f8a3e;--n5:#9a6a00}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--cin:#2c2c30;--cinb:#3a3a40;--n0:#ffb340;--n1:#5ac8e0;--n2:#b9a0ff;--n3:#ff7aa8;--n4:#6fdc8c;--n5:#ffd166}}
+:root[data-theme=dark]{--cin:#2c2c30;--cinb:#3a3a40;--n0:#ffb340;--n1:#5ac8e0;--n2:#b9a0ff;--n3:#ff7aa8;--n4:#6fdc8c;--n5:#ffd166}
+main.wrap.chatmode{padding-bottom:0}
+#fchat{display:flex;flex-direction:column;min-height:300px}
+.chead{display:flex;align-items:center;gap:8px;padding:0 0 10px;border-bottom:1px solid var(--line)}
+.cback{background:none;border:0;color:var(--acc);font:inherit;font-size:16px;padding:8px 0;cursor:pointer;min-width:84px;text-align:left}
+.ctitle{flex:1;display:grid;text-align:center;line-height:1.25}.ctitle b{font-size:17px;font-weight:700}.ctitle small{font-size:12px;color:var(--mute)}
+.cpad{min-width:84px}
+.clist{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;padding:4px 2px 8px;overscroll-behavior:contain}
+.cempty{margin:auto;color:var(--mute);font-size:15px}
+.cday{align-self:center;font-size:12px;font-weight:600;color:var(--mute);margin:16px 0 2px}
+.crow{display:flex;flex-direction:column;align-items:flex-start;max-width:80%;margin-top:2px}
+.crow.first{margin-top:10px}
+.crow.mine{align-self:flex-end;align-items:flex-end}
+.crow small{font-size:12px;font-weight:700;color:var(--nc);margin:0 0 3px 12px}
+.cb{background:var(--cin);border:1px solid var(--cinb);color:var(--ink);padding:8px 13px;border-radius:19px;font-size:16px;line-height:1.35;white-space:pre-wrap;word-break:break-word}
+.crow.last:not(.mine) .cb{border-bottom-left-radius:5px}
+.crow.mine .cb{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.crow.mine.last .cb{border-bottom-right-radius:5px}
+.crow time{font-size:11px;color:var(--mute);margin:4px 12px 0}
+.cpb{align-self:center;display:flex;align-items:center;gap:6px;background:rgba(48,164,108,.12);color:#1f7a4d;border-radius:14px;padding:7px 14px;font-size:14px;font-weight:600;margin:12px 0 2px;text-align:center}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .cpb{background:rgba(95,208,154,.14);color:#5fd09a}}
+:root[data-theme=dark] .cpb{background:rgba(95,208,154,.14);color:#5fd09a}
+.csend{display:flex;gap:8px;align-items:center;padding:8px 0 6px;border-top:1px solid var(--line)}
+#v-friends .csend input.f{flex:1;border-radius:22px;border:1px solid var(--line);background:var(--card);min-height:44px;padding:0 16px}
+#v-friends .csend input.f:focus{border-color:var(--acc)}
+.csbtn{width:44px;height:44px;border-radius:50%;border:0;background:var(--acc);color:#fff;display:grid;place-items:center;flex:none;cursor:pointer}
+.csbtn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 .ftog{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .ftog span{display:grid;gap:2px}.ftog b{font-weight:600;font-size:16px}.ftog small{color:var(--mute);font-size:13px}
 .ftog input{width:22px;height:22px;accent-color:var(--acc);flex:none}
@@ -1365,7 +1382,7 @@ const icon=(n,c)=>`<svg class="fi ${c||''}" viewBox="0 0 24 24" aria-hidden="tru
 function ago(t){if(!t)return'never';const m=Math.round((Date.now()-t)/6e4);if(m<2)return'now';if(m<60)return m+'m ago';const h=Math.round(m/60);if(h<24)return h+'h ago';const d=Math.round(h/24);return d===1?'yesterday':d+' days ago'}
 function fHead(title,back){return `<div class="sec-h"><h2>${esc(title)}</h2>${back?`<button class="btn sm" data-fv="${back}">Back</button>`:''}</div>`}
 function renderFriends(){const v=$('#v-friends');if(!v)return;const keep=$('#chatIn'),kv=keep?keep.value:'',kf=keep&&document.activeElement===keep;
-  v.innerHTML=friendsHtml();const ci=$('#chatIn');if(ci){ci.value=kv;if(kf)ci.focus()}const cl=$('#chatList');if(cl)cl.scrollTop=cl.scrollHeight;
+  v.innerHTML=friendsHtml();const mw=document.querySelector('main.wrap');if(mw)mw.classList.toggle('chatmode',fView==='chat'&&!!SS.gid);sizeChat();const ci=$('#chatIn');if(ci){ci.value=kv;if(kf)ci.focus()}const cl=$('#chatList');if(cl)cl.scrollTop=cl.scrollHeight;
   if(fView==='chat'&&SS.gid){SS.seen=Date.now();ssave();updBadge()}
   if(fView==='settings'||fView==='manage'||(!SS.gid&&SS.pending))fillCodes()}
 async function fillCodes(){for(const el of document.querySelectorAll('[data-sc]')){const m=el.dataset.sc==='me'?{pub:SS.keys&&SS.keys.pub}:(fx.members.find(x=>x._id===el.dataset.sc)||fx.reqs.find(x=>x._id===el.dataset.sc));if(m&&m.pub)el.textContent=await secCode(m.pub)}}
@@ -1394,14 +1411,24 @@ function friendsHtml(){const err=fx.err?`<p class="ferr" role="alert">${esc(fx.e
   ${!SS.push&&pushSupport()?`<div class="card fcard">${pushRow()}</div>`:''}`}
 function msgName(id){return id===SS.uid?'You':(fx.members.find(m=>m._id===id)||{}).name||'Former member'}
 function msgText(m){return m.bad?'Message couldn’t be decrypted':m.t==='pb'?`hit a PB: ${m.n} ${m.kg}kg × ${m.r}`:m.x||''}
-function chatHtml(){return `<div class="sec-h"><h2>Chat</h2><button class="btn sm" data-fv="home">Back</button></div>
-  <div class="card fchatbox"><p class="mute fsmall fcen">${icon('lock')} Messages are end-to-end encrypted</p><div id="chatList" class="clist">${chatList()}</div>
-  <form id="fSend" class="csend"><input class="f" id="chatIn" maxlength="1000" autocomplete="off" placeholder="Message" aria-label="Message"><button class="btn pri" aria-label="Send">Send</button></form></div>`}
-function chatList(){if(!fx.msgs.length)return'<p class="mute fcen">No messages yet.</p>';let lastDay='';
-  return fx.msgs.map(m=>{const d=new Date(m.at),dk=ymd(d),sep=dk!==lastDay?`<p class="cday">${esc(dk===today()?'Today':fmtD(dk,{weekday:'short',day:'numeric',month:'short'}))}</p>`:'';lastDay=dk;
-    const mine=m.from===SS.uid,tm=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
-    if(m.t==='pb')return sep+`<div class="cpb">${icon('trophy')} ${esc(msgName(m.from))} hit a PB: ${esc(m.n)} ${esc(m.kg)}kg × ${esc(m.r)}</div>`;
-    return sep+`<div class="cmsg ${mine?'mine':''}">${mine?'':`<small>${esc(msgName(m.from))}</small>`}<span>${esc(msgText(m))}</span><time>${esc(tm)}</time></div>`}).join('')}
+/* Chat: full screen, Messages-style. Bubbles from the same person are grouped; each friend has their own name colour. */
+function nameColour(id){const ids=fx.members.slice().sort((a,b)=>(a.joined||0)-(b.joined||0)).map(m=>m._id).filter(x=>x!==SS.uid),i=ids.indexOf(id);
+  if(i>=0)return i%6;let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;return h%6}
+function chatHtml(){const n=fx.members.length;
+  return `<div id="fchat"><div class="chead"><button class="cback" data-fv="home" aria-label="Back to Friends">‹ Friends</button><div class="ctitle"><b>${esc(SS.gname||'Chat')}</b><small>${n?n+' member'+(n===1?'':'s')+' · ':''}encrypted</small></div><span class="cpad"></span></div>
+  <div id="chatList" class="clist" aria-live="polite">${chatList()}</div>
+  <form id="fSend" class="csend"><input class="f cin" id="chatIn" maxlength="1000" autocomplete="off" placeholder="Message" aria-label="Message"><button class="csbtn" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form></div>`}
+function chatList(){const ms=fx.msgs;if(!ms.length)return'<p class="cempty">No messages yet. Say hello.</p>';
+  const dayLabel=dk=>dk===today()?'Today':dk===addDays(today(),-1)?'Yesterday':fmtD(dk,{weekday:'short',day:'numeric',month:'short'});
+  const same=(a,b)=>a&&b&&a.t!=='pb'&&b.t!=='pb'&&a.from===b.from&&ymd(new Date(a.at))===ymd(new Date(b.at))&&Math.abs(b.at-a.at)<10*6e4;
+  let out='',lastDay='';
+  for(let i=0;i<ms.length;i++){const m=ms[i],dk=ymd(new Date(m.at));if(dk!==lastDay){out+=`<p class="cday">${esc(dayLabel(dk))}</p>`;lastDay=dk}
+    if(m.t==='pb'){out+=`<div class="cpb">${icon('trophy')} ${esc(msgName(m.from))} hit a PB: ${esc(m.n)} ${esc(m.kg)}kg × ${esc(m.r)}</div>`;continue}
+    const mine=m.from===SS.uid,first=!same(ms[i-1],m),last=!same(m,ms[i+1]),tm=new Date(m.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+    out+=`<div class="crow${mine?' mine':''}${first?' first':''}${last?' last':''}" style="--nc:var(--n${nameColour(m.from)})">${!mine&&first?`<small>${esc(msgName(m.from))}</small>`:''}<div class="cb">${esc(msgText(m))}</div>${last?`<time>${esc(tm)}</time>`:''}</div>`}
+  return out}
+function sizeChat(){const box=$('#fchat'),nav=document.querySelector('nav');if(!box)return;const h=innerHeight-box.getBoundingClientRect().top-(nav?nav.offsetHeight:0)-6;box.style.height=Math.max(300,h)+'px';const cl=$('#chatList');if(cl)cl.scrollTop=cl.scrollHeight}
+addEventListener('resize',()=>{if(view==='friends'&&fView==='chat')sizeChat()});
 function pushRow(){const t=pushSupport();if(!t)return'';
   if(SS.push)return `<p class="mute fsmall">Notifications are on for this phone.</p>`;
   if(t==='browser')return `<p class="mute fsmall">To get notifications, open Gym Tracker from its Home Screen icon.</p>`;
