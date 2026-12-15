@@ -20,7 +20,7 @@ public class PermissionsRationaleActivity extends Activity {
         t.setPadding(pad, pad, pad, pad);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         t.setLineSpacing(0, 1.3f);
-        t.setTextColor(night ? Color.parseColor("#FFFAF6") : Color.parseColor("#18181B"));
+        t.setTextColor(night ? Color.parseColor("#F2F2F7") : Color.parseColor("#111111"));
         t.setText("How JJ Tracker uses your health data\n\n"
                 + "JJ Tracker reads heart rate, resting heart rate, heart rate variability, sleep, exercise sessions "
                 + "and active calories from Health Connect.\n\n"
@@ -30,7 +30,7 @@ public class PermissionsRationaleActivity extends Activity {
                 + "The app only reads this data; it never writes to Health Connect. It has no internet access, so nothing "
                 + "is sent anywhere — everything stays on this phone. You can remove access at any time in Health Connect settings.");
         ScrollView sv = new ScrollView(this);
-        sv.setBackgroundColor(night ? Color.parseColor("#140D09") : Color.parseColor("#F4F4F5"));
+        sv.setBackgroundColor(night ? Color.parseColor("#000000") : Color.parseColor("#F2F2F7"));
         sv.addView(t);
         setContentView(sv);
     }

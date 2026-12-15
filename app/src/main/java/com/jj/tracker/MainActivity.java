@@ -28,7 +28,7 @@ public class MainActivity extends Activity {
         boolean night = (getResources().getConfiguration().uiMode
                 & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         // Matches the page so there is no flash while it loads.
-        web.setBackgroundColor(Color.parseColor(night ? "#140D09" : "#F4F4F5"));
+        web.setBackgroundColor(Color.parseColor(night ? "#000000" : "#F2F2F7"));
         web.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
 
         WebSettings s = web.getSettings();

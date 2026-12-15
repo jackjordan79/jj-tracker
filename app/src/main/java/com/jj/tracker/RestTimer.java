@@ -31,7 +31,7 @@ public final class RestTimer {
     private static final String OLD_CH_LIVE = "rest_live";
     private static final String CH_DONE = "rest_done";
     private static final int NOTIF_ID = 7001;
-    private static final int ACCENT = 0xFFFF7A3D;
+    private static final int ACCENT = 0xFF2F6BFF;
 
     private RestTimer() {}
 
