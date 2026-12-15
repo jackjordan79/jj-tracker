@@ -282,6 +282,10 @@ td.r,th.r{text-align:right;white-space:nowrap}
 .immap{display:grid;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}
 .immap small{color:var(--mute);font-size:13px}
 .immap.warn small{color:var(--b3)}
+.imrt{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.imrt input{width:22px;height:22px;margin-top:2px;accent-color:var(--acc);flex:none}
+.imrt span{display:grid;gap:3px}
+.imrt small{color:var(--mute);font-size:13px;line-height:1.4}
 .imerr{color:var(--b3);font-size:14px}
 .imerr:empty{display:none}
 .ahsteps{margin:0;padding-left:22px;display:grid;gap:9px;font-size:15px;line-height:1.45}
@@ -857,6 +861,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
   else if(d.impmap!==undefined){imp.step='map';impRender()}
   else if(d.impback!==undefined){imp.step='preview';impRender()}
   else if(d.impgo!==undefined)impRun();
+  else if(d.imprt!==undefined){imp.step='routines';impRender()}
   else if(d.impdone!==undefined){shClose();location.hash='history'}
   else if(d.ahpaste!==undefined)ahPaste();
   else if(d.ahsetup!==undefined)ahSetup();
@@ -949,6 +954,24 @@ function impPlan(){const have=new Set(D.w.map(w=>w.hv).filter(Boolean)),out=[];l
     if(have.has(w.hv)||D.w.some(x=>x.date===date&&(x.ex||[]).some(e=>ks.has(key(e.n))))){dup++;continue}
     sets+=ex.reduce((a,e)=>a+e.s.length,0);out.push({id:uid('w'),date,name:w.name,rid:'',ex,t:w.st,st:w.st,en:w.en&&w.en>w.st?w.en:null,hv:w.hv,src:'hevy'})}
   return{out,dup,sets}}
+/* Workouts that share a title in Hevy become suggested routines */
+const RG_STD=[[3,5],[5,8],[6,10],[8,12],[10,15],[12,20],[15,25]];
+const GENERIC_T=/^(morning|afternoon|evening|night|midday|lunch(time)?|late night|early morning)?\s*workout$/i;
+function impRoutines(){const by=new Map();
+  for(const w of imp.ws){const t=w.name.trim();if(!t||GENERIC_T.test(t))continue;const k=key(t);if(!by.has(k))by.set(k,[]);by.get(k).push(w)}
+  const out=[];
+  for(const[k,ws]of by){if(ws.length<2||D.r.some(r=>key(r.name)===k))continue;ws.sort((a,b)=>b.st-a.st);
+    const cnt={},pos={},reps={},sets={};
+    ws.forEach(w=>w.ex.forEach((e,i)=>{cnt[e.src]=(cnt[e.src]||0)+1;(pos[e.src]=pos[e.src]||[]).push(i);(sets[e.src]=sets[e.src]||[]).push(e.s.length);(reps[e.src]=reps[e.src]||[]).push(...e.s.map(x=>x.r))}));
+    const latest=ws[0].ex.map(e=>e.src),avgPos=x=>pos[x].reduce((a,b)=>a+b,0)/pos[x].length;
+    const keep=Object.keys(cnt).filter(x=>cnt[x]>=ws.length*0.5).sort((a,b)=>{const ia=latest.indexOf(a),ib=latest.indexOf(b);return (ia<0?99+avgPos(a):ia)-(ib<0?99+avgPos(b):ib)});
+    if(!keep.length)continue;
+    const med=a=>{const b=[...a].sort((x,y)=>x-y);return b[Math.floor(b.length/2)]},pct=(a,q)=>{const b=[...a].sort((x,y)=>x-y);return b[Math.min(b.length-1,Math.floor(q*(b.length-1)+0.5))]};
+    const ex=keep.map(x=>{const lo=pct(reps[x],.2),hi=pct(reps[x],.8),rg=RG_STD.reduce((b,r)=>Math.abs(r[0]-lo)+Math.abs(r[1]-hi)<Math.abs(b[0]-lo)+Math.abs(b[1]-hi)?r:b);return{src:x,sets:Math.max(1,Math.min(10,med(sets[x]))),rg}});
+    const dc={};ws.forEach(w=>{const d=new Date(w.st).getDay();dc[d]=(dc[d]||0)+1});const top=Object.keys(dc).sort((a,b)=>dc[b]-dc[a])[0];
+    const days=ws.length>=3&&dc[top]>=ws.length*0.75?[+top]:[];
+    out.push({k,name:ws[0].name.trim(),n:ws.length,ex,days})}
+  return out.sort((a,b)=>b.n-a.n)}
 function impOpen(){if(draft){toast('Finish or discard the workout in progress first');return}imp={step:'pick'};impRender()}
 function impRender(){if(!imp)return;let h='';
   if(imp.step==='pick')h=`<h3>Import from Hevy</h3><p class="mute">In Hevy, go to Profile → Settings → Export &amp; Import Data → Export Data → <b>Export Workouts</b>. Save the file, then choose it here. It’s read on this phone only.</p>
@@ -957,30 +980,38 @@ function impRender(){if(!imp)return;let h='';
     const f=t=>new Date(t).toLocaleDateString(undefined,{month:'short',year:'numeric'});
     h=`<h3>Ready to import</h3><div><div class="imrow"><span>Workouts</span><b>${P.out.length}</b></div><div class="imrow"><span>Sets</span><b>${P.sets.toLocaleString()}</b></div>
     <div class="imrow"><span>Dates</span><b>${esc(f(Math.min(...ds)))} – ${esc(f(Math.max(...ds)))}</b></div>${P.dup?`<div class="imrow"><span>Already in the app</span><b>${P.dup} skipped</b></div>`:''}
-    <div class="imrow ${miss?'warn':''}"><span>Exercise names</span><b>${srcs.length-miss} matched${miss?` · ${miss} to check`:''}</b></div></div>
+    <div class="imrow ${miss?'warn':''}"><span>Exercise names</span><b>${srcs.length-miss} matched${miss?` · ${miss} to check`:''}</b></div>${imp.rts.length?`<div class="imrow"><span>Routines found</span><b>${imp.rsel.size} of ${imp.rts.length} selected</b></div>`:''}</div>
     <p class="mute" style="font-size:13px">Warm-up sets come in as warm-ups. RPE becomes effort: 9.5–10 → 3, 8–9 → 2, up to 7.5 → 1.${imp.bad?` ${imp.bad} rows without a readable date were left out.`:''}</p>
-    ${P.out.length?(miss?`<button class="btn pri" data-impmap>Check ${miss} name${miss===1?'':'s'}</button><button class="btn" data-impgo>Import ${P.out.length} workout${P.out.length===1?'':'s'} now</button>`
-      :`<button class="btn pri" data-impgo>Import ${P.out.length} workout${P.out.length===1?'':'s'}</button><button class="btn" data-impmap>Review names</button>`):'<p>Everything in this file is already in the app.</p>'}
+    ${imp.rts.length?'<button class="btn" data-imprt>Choose routines</button>':''}${P.out.length||imp.rsel.size?(miss?`<button class="btn pri" data-impmap>Check ${miss} name${miss===1?'':'s'}</button><button class="btn" data-impgo>${impLabel(P)} now</button>`
+      :`<button class="btn pri" data-impgo>${impLabel(P)}</button><button class="btn" data-impmap>Review names</button>`):'<p>Everything in this file is already in the app.</p>'}
     <button class="btn" data-shclose>Cancel</button>`}
   else if(imp.step==='map'){const srcs=impSrcs().sort((a,b)=>(!!imp.map[a.src])-(!!imp.map[b.src])||b.c-a.c),pool=impPool(),P=impPlan();
     h=`<h3>Match exercise names</h3><p class="mute">Pick the app’s name for each Hevy exercise, so your history and personal bests line up. Unmatched names are kept as they are.</p>
     <div>${srcs.map(x=>`<div class="immap ${imp.map[x.src]?'':'warn'}"><small>Hevy: ${esc(x.src)} · ${x.c} set${x.c===1?'':'s'}${imp.map[x.src]?'':' · no match'}</small>
     <select class="f" data-imsel="${esc(x.src)}" aria-label="App name for ${esc(x.src)}"><option value="">Keep “${esc(x.src)}”</option>${pool.map(n=>`<option ${imp.map[x.src]===n?'selected':''}>${esc(n)}</option>`).join('')}</select></div>`).join('')}</div>
-    <button class="btn pri" data-impgo>Import ${P.out.length} workout${P.out.length===1?'':'s'}</button><button class="btn" data-impback>Back</button>`}
-  else if(imp.step==='done')h=`<h3>Imported ${imp.n} workout${imp.n===1?'':'s'}</h3><p class="mute">They’re in History, and your charts, personal bests and suggestions now include them.</p><button class="btn pri" data-impdone>Done</button>`;
+    <button class="btn pri" data-impgo>${impLabel(P)}</button><button class="btn" data-impback>Back</button>`}
+  else if(imp.step==='routines'){const nm=x=>imp.map[x]||x;
+    h=`<h3>Routines from Hevy</h3><p class="mute">Workouts with the same title in Hevy become routines, using the exercises you did in at least half of those sessions. Untick any you don’t want.</p>
+    <div>${imp.rts.map(r=>`<label class="imrt"><input type="checkbox" data-imrt="${esc(r.k)}" ${imp.rsel.has(r.k)?'checked':''}><span><b>${esc(r.name)}</b><small>${r.n} sessions${r.days.length?' · usually '+DAYL[r.days[0]]:''}</small><small>${r.ex.map(e=>`${esc(nm(e.src))} ${e.sets}×${rgTxt(e.rg)}`).join(' · ')}</small></span></label>`).join('')}</div>
+    <button class="btn pri" data-impback>Done</button>`}
+  else if(imp.step==='done')h=`<h3>Imported ${[imp.n?`${imp.n} workout${imp.n===1?'':'s'}`:'',imp.nr?`${imp.nr} routine${imp.nr===1?'':'s'}`:''].filter(Boolean).join(' and ')}</h3><p class="mute">They’re in History, and your charts, personal bests and suggestions now include them.</p><button class="btn pri" data-impdone>Done</button>`;
   shOpen(h)}
 function impSrcs(){const c={};for(const w of imp.ws)for(const e of w.ex)c[e.src]=(c[e.src]||0)+e.s.length;return Object.keys(c).map(src=>({src,c:c[src]}))}
-async function impRun(){const P=impPlan();if(!P.out.length){shClose();return}
-  const ok=await putMany('w',P.out);if(!ok)return;imp.n=P.out.length;imp.step='done';impRender()}
+function impLabel(P){const r=imp.rsel?imp.rsel.size:0,a=[];if(P.out.length)a.push(`${P.out.length} workout${P.out.length===1?'':'s'}`);if(r)a.push(`${r} routine${r===1?'':'s'}`);return 'Import '+(a.join(' and ')||'nothing')}
+async function impRun(){const P=impPlan(),rs=(imp.rts||[]).filter(r=>imp.rsel.has(r.k)&&!D.r.some(x=>key(x.name)===r.k));if(!P.out.length&&!rs.length){shClose();return}
+  if(P.out.length){const ok=await putMany('w',P.out);if(!ok)return}
+  if(rs.length){const ok=await putMany('r',rs.map(r=>{const o={id:uid('r'),name:r.name,ex:r.ex.map(e=>({n:imp.map[e.src]||e.src,sets:e.sets,rg:e.rg}))};if(r.days.length)o.days=r.days;return o}));if(!ok)return}
+  imp.n=P.out.length;imp.nr=rs.length;imp.step='done';impRender()}
 async function putMany(k,arr){const before=D[k].slice();D[k].push(...arr);
   if(cols[k]){render();let bad=0;for(const o of arr){try{await cols[k].doc(o.id).set(o)}catch(e){bad++}}if(bad)toast(`${bad} workouts weren’t saved — check your connection`);return true}
   try{localStorage.setItem('gt-'+k,JSON.stringify(D[k]))}catch(e){D[k]=before;toast('Not enough space on this phone to import everything');return false}render();return true}
 document.addEventListener('change',ev=>{const t=ev.target;
   if(t.id==='impFile'&&t.files&&t.files[0]&&imp){const f=t.files[0];if(f.size>30e6){imp.err='That file is too large.';impRender();return}
     const fr=new FileReader();fr.onload=()=>{const r=parseHevy(String(fr.result||''));if(r.err){imp.err=r.err;impRender();return}
-      const pool=impPool();imp.ws=r.ws;imp.bad=r.bad;imp.map={};for(const x of impSrcs())imp.map[x.src]=matchName(x.src,pool)||'';imp.step='preview';impRender()};
+      const pool=impPool();imp.ws=r.ws;imp.bad=r.bad;imp.map={};for(const x of impSrcs())imp.map[x.src]=matchName(x.src,pool)||'';imp.rts=impRoutines();imp.rsel=new Set(imp.rts.map(r=>r.k));imp.step='preview';impRender()};
     fr.onerror=()=>{imp.err='That file couldn’t be read.';impRender()};fr.readAsText(f)}
-  if(t.dataset&&t.dataset.imsel!==undefined&&imp){imp.map[t.dataset.imsel]=t.value;t.closest('.immap').classList.toggle('warn',!t.value);const g=document.querySelector('#shIn [data-impgo]');if(g){const n=impPlan().out.length;g.textContent=`Import ${n} workout${n===1?'':'s'}`}}});
+  if(t.dataset&&t.dataset.imrt!==undefined&&imp){t.checked?imp.rsel.add(t.dataset.imrt):imp.rsel.delete(t.dataset.imrt)}
+  if(t.dataset&&t.dataset.imsel!==undefined&&imp){imp.map[t.dataset.imsel]=t.value;t.closest('.immap').classList.toggle('warn',!t.value);const g=document.querySelector('#shIn [data-impgo]');if(g)g.textContent=impLabel(impPlan())}});
 
 /* ---------- APPLE HEALTH (iPhone home-screen version) ----------
    Web apps can't read Apple Health directly, so an Apple Shortcut copies resting heart rate,
