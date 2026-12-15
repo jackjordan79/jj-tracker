@@ -1126,7 +1126,7 @@ function ahSetup(){shOpen(`<h3>Set up the shortcut</h3><p class="mute">Do this o
    so the server only ever stores scrambled data. Your full workout log never leaves the phone. */
 const FB={key:'AIzaSyCpYM-Ryx1khnEE6s_fIiWL72OD8gLg15k',project:'gym-tracker-c092f',appId:'1:95746340437:web:0dbb6a4b86e7506b2586dc',
   vapid:'BGiRJwyj0X1Ug9pVygRhbgBgHfgaDyDQvmCvTLPN1VD1mAJIZWLbaPnnQz2orvYNN7PkSUyxCKUshbXJZje7dgk'};
-const PUSH_URL='';   /* the notification Worker's address, added once it's set up */
+const PUSH_URL='https://gym-tracker-push.jack-jordan.workers.dev';   /* the notification Worker */
 const SOC=!!(window.JJ&&window.JJ.http)||!!window.GT_WEB;
 const EP=(()=>{const e={auth:'https://identitytoolkit.googleapis.com/v1',tok:'https://securetoken.googleapis.com/v1',fs:'https://firestore.googleapis.com/v1',push:PUSH_URL},d=LS.get('gt-dev');
   if(d&&typeof d==='object')for(const k in e)if(typeof d[k]==='string'&&/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(d[k]))e[k]=d[k];return e})();

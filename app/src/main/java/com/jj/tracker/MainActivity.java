@@ -47,7 +47,7 @@ public class MainActivity extends Activity {
         return host.equals("firestore.googleapis.com")
                 || host.equals("identitytoolkit.googleapis.com")
                 || host.equals("securetoken.googleapis.com")
-                || (host.startsWith("gym-tracker-push.") && host.endsWith(".workers.dev"));
+                || host.equals("gym-tracker-push.jack-jordan.workers.dev");
     }
 
     @Override
