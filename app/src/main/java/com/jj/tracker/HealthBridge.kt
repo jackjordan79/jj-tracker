@@ -118,7 +118,7 @@ class HealthBridge(private val activity: Activity, private val web: WebView) {
             .toString())
     }
 
-    /** Opens JJ Tracker's own page in Health Connect where permissions can be switched on by hand. */
+    /** Opens Gym Tracker's own page in Health Connect where permissions can be switched on by hand. */
     @JavascriptInterface
     fun openSettings() {
         activity.runOnUiThread {
