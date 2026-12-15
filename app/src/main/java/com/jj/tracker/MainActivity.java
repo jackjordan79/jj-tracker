@@ -11,6 +11,9 @@ import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.net.Uri;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -20,6 +23,8 @@ public class MainActivity extends Activity {
     private static final String HOME = "file:///android_asset/index.html";
     private WebView web;
     private HealthBridge health;
+    private static final int FILE_CODE = 4711;
+    private ValueCallback<Uri[]> fileCb;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -44,6 +49,26 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
                 // Stay inside the app; never open anything outside it.
                 return !req.getUrl().toString().startsWith("file:///android_asset/");
+            }
+        });
+
+        // Lets "Import from Hevy" open the phone's file picker. The file is read on the phone only.
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> cb, FileChooserParams params) {
+                if (fileCb != null) fileCb.onReceiveValue(null);
+                fileCb = cb;
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("*/*");
+                i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"text/csv", "text/comma-separated-values", "text/plain", "application/csv", "application/vnd.ms-excel", "application/octet-stream"});
+                try {
+                    startActivityForResult(Intent.createChooser(i, "Choose your Hevy export"), FILE_CODE);
+                } catch (Exception e) {
+                    fileCb = null;
+                    return false;
+                }
+                return true;
             }
         });
 
@@ -175,6 +200,14 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == FILE_CODE) {
+            if (fileCb != null) {
+                Uri u = (resultCode == RESULT_OK && data != null) ? data.getData() : null;
+                fileCb.onReceiveValue(u != null ? new Uri[]{u} : null);
+                fileCb = null;
+            }
+            return;
+        }
         if (requestCode == HealthBridge.REQUEST_CODE && health != null) {
             health.onPermissionResult(resultCode, data);
         }
