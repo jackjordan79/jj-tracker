@@ -2,7 +2,7 @@ name: Build JJ Tracker APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, social]
   workflow_dispatch:
 
 permissions:
@@ -36,6 +36,7 @@ jobs:
           path: JJ-Tracker.apk
 
       - name: Publish to Releases
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}

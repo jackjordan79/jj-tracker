@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- No INTERNET permission: the app never connects to anything. -->
+<!-- Internet is used only by the optional Friends tab, after you create or join a group.
+     Your workout log stays on the phone; group messages and summaries are end-to-end encrypted. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- Lets the rest timer buzz when the rest is over. -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
@@ -42,6 +45,16 @@
         </activity>
 
         <receiver android:name=".RestReceiver" android:exported="false" />
+
+        <!-- Friends notifications (messages, PBs, join requests) arrive through Firebase Cloud Messaging. -->
+        <service android:name=".GtMessagingService" android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <!-- Don't contact Firebase at start-up: only when you turn on Friends notifications. -->
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+        <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
 
         <!-- Health Connect's "privacy policy" link opens this screen (Android 13 and older). -->
         <activity

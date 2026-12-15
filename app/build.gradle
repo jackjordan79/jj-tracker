@@ -1,6 +1,7 @@
 plugins {
     id 'com.android.application'
     id 'org.jetbrains.kotlin.android'
+    id 'com.google.gms.google-services'
 }
 
 android {
@@ -11,8 +12,8 @@ android {
         applicationId 'com.jj.tracker'
         minSdk 26
         targetSdk 34
-        versionCode 19
-        versionName '3.3'
+        versionCode 20
+        versionName '4.0'
     }
 
     // A fixed signing key, so every new build installs over the old one
@@ -52,4 +53,7 @@ dependencies {
     // Reads watch data that Google Health saves to Health Connect on the phone.
     implementation 'androidx.health.connect:connect-client:1.1.0'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1'
+    // Friends notifications only. Started when you turn notifications on in the Friends tab.
+    implementation platform('com.google.firebase:firebase-bom:33.7.0')
+    implementation 'com.google.firebase:firebase-messaging'
 }

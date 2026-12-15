@@ -57,7 +57,7 @@ nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--bar);bord
     <div><h1><button class="who" id="who" data-who aria-label="Change your name">Gym Tracker</button></h1></div><span class="dt" id="hdate"></span>
   </div>
 </div></header>
-<nav><div class="tabs" role="tablist"><a href="#progress"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V10M10 19V5M16 19v-7M22 19H2" /></svg><span>Progress</span></a><a href="#log"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg><span>Log</span></a><a href="#history"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg><span>History</span></a><a href="#routines"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="5" rx="2"/><rect x="4" y="11" width="16" height="5" rx="2"/><path d="M4 20h16"/></svg><span>Routines</span></a></div></nav>
+<nav><div class="tabs" role="tablist"><a href="#progress"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V10M10 19V5M16 19v-7M22 19H2" /></svg><span>Progress</span></a><a href="#log"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg><span>Log</span></a><a href="#history"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg><span>History</span></a><a href="#routines"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="5" rx="2"/><rect x="4" y="11" width="16" height="5" rx="2"/><path d="M4 20h16"/></svg><span>Routines</span></a><a href="#friends" id="ftab" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.8c1.8.8 2.8 2.6 3 5.2"/></svg><span>Friends</span><span class="fb" id="fbadge" hidden></span></a></div></nav>
 
 <style>
 main.wrap{padding-top:clamp(14px,3vw,22px);padding-bottom:calc(150px + env(safe-area-inset-bottom))}
@@ -205,6 +205,7 @@ td.r,th.r{text-align:right;white-space:nowrap}
 .rrow.hd{font-size:13px;color:var(--mute);margin-bottom:4px}
 </style>
   <section id="v-routines" hidden></section>
+  <section id="v-friends" hidden></section>
 </main>
 <datalist id="exlist"></datalist>
 
@@ -291,6 +292,69 @@ td.r,th.r{text-align:right;white-space:nowrap}
 .ahsteps{margin:0;padding-left:22px;display:grid;gap:9px;font-size:15px;line-height:1.45}
 .ahsteps b{font-weight:600}
 textarea.f{height:auto;min-height:110px;padding:10px 12px;font-size:14px;font-family:inherit}
+/* SOCIAL-CSS-BEGIN */
+.tabs a{position:relative}
+.tabs .fb{position:absolute;top:4px;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 5px;border-radius:9px;background:var(--b3);color:#fff;font-size:11px;font-weight:700;line-height:17px;text-align:center}
+.tabs .fb[hidden]{display:none}
+#v-friends .card{margin:0 0 14px}
+#v-friends .fcard h3{font-size:18px;margin:0 0 10px}
+#v-friends input.f{text-align:left;font-size:16px;font-weight:500;height:auto;min-height:46px;padding:0 12px;background:var(--field)}
+.fcen{text-align:center}
+.fbig{width:56px;height:56px;border-radius:50%;margin:4px auto 12px;display:grid;place-items:center;background:var(--soft);color:var(--acc)}
+.fbig.warn{background:rgba(255,159,10,.14);color:#c77700}
+.fbig svg{width:28px;height:28px}
+.fi{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
+.fi.flame{color:#ff9f0a}.fi.barbell{color:var(--acc)}.fi.trophy{color:#30a46c}.fi.trend{color:#30a46c}.fi.clock{color:var(--mute)}
+.fform{display:grid;gap:8px;text-align:left;margin:14px 0 4px}
+.fform .btn{width:100%}
+.fsmall{font-size:13px;line-height:1.45;margin:10px 0 0}
+.fnote{background:var(--card);border-radius:12px;padding:12px 16px;margin:0 0 14px;font-size:15px}
+.ferr{background:rgba(255,59,48,.1);color:var(--b3);border-radius:12px;padding:12px 16px;margin:0 0 14px;font-size:14px}
+.fcode{background:var(--field);border-radius:12px;padding:12px;margin:14px 0;display:grid;gap:4px}
+.fcode b,.fcodebig{font-size:22px;font-weight:700;letter-spacing:2px;font-variant-numeric:tabular-nums}
+.fcodebig{margin:6px 0 8px}
+.frec{font-size:18px;letter-spacing:1px;word-break:break-all;background:var(--field);border-radius:10px;padding:12px;text-align:center}
+.fcode small{color:var(--mute);font-size:13px}
+.fh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.fh small{color:var(--mute);font-size:13px}
+.fboard{list-style:none;margin:0;padding:0}
+.fboard li{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:16px}
+.fboard li:last-child{border-bottom:0}
+.fboard li.me{font-weight:700;color:var(--acc)}
+.fnotes p{display:flex;gap:10px;align-items:flex-start;margin:0;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.45}
+.fnotes p:first-child{padding-top:0}.fnotes p:last-child{border-bottom:0;padding-bottom:0}
+.fchat,.freq{display:block;width:100%;text-align:left;cursor:pointer;color:var(--ink);font:inherit}
+.fchat p{margin:4px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.freq{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1.5px solid var(--acc)!important}
+.freq span{color:var(--acc);font-weight:600;font-size:14px}
+.fcount{background:var(--acc);color:var(--on);border-radius:10px;font-size:12px;font-weight:700;padding:1px 8px}
+.fchatbox{display:flex;flex-direction:column;gap:8px}
+.clist{display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 330px);min-height:200px;overflow-y:auto;padding:4px 2px}
+.cmsg{max-width:80%;align-self:flex-start;background:var(--field);border-radius:16px 16px 16px 4px;padding:8px 12px;display:grid;gap:2px}
+.cmsg.mine{align-self:flex-end;background:var(--acc);color:var(--on);border-radius:16px 16px 4px 16px}
+.cmsg small{font-size:12px;font-weight:600;color:var(--mute)}
+.cmsg span{font-size:16px;line-height:1.35;white-space:pre-wrap;word-break:break-word}
+.cmsg time{font-size:11px;opacity:.65;justify-self:end}
+.cpb{align-self:center;background:rgba(48,164,108,.12);color:#1f7a4d;border-radius:12px;padding:6px 12px;font-size:14px;font-weight:600}
+@media (prefers-color-scheme:dark){.cpb{color:#5fd09a}}
+.cday{align-self:center;font-size:12px;color:var(--mute);margin:6px 0 2px}
+.csend{display:flex;gap:8px}
+.csend input{flex:1}
+.csend .btn{flex:none}
+.ftog{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.ftog span{display:grid;gap:2px}.ftog b{font-weight:600;font-size:16px}.ftog small{color:var(--mute);font-size:13px}
+.ftog input{width:22px;height:22px;accent-color:var(--acc);flex:none}
+.frow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);width:100%;text-align:left;background:none;border-left:0;border-right:0;border-top:0;color:var(--ink);font:inherit}
+.frow:last-child{border-bottom:0}
+.frow span{display:grid;gap:2px}
+.frow .fnm{display:flex!important;flex-wrap:wrap;align-items:center;gap:6px}.frow small{color:var(--mute);font-size:13px}
+.fmem{cursor:pointer;flex-wrap:wrap}
+.facts{display:flex!important;gap:6px}
+.fadm,.fwarn{font-style:normal;font-size:11px;font-weight:700;padding:2px 7px;border-radius:7px;background:var(--soft);color:var(--acc)}
+.fwarn{background:rgba(255,159,10,.14);color:#c77700}
+.btn.danger{color:var(--b3)}
+
+/* SOCIAL-CSS-END */
 </style>
 <div id="sh" hidden><div class="sheet" role="dialog" aria-modal="true" id="shIn"></div></div>
 <div id="nameDlg" hidden><div class="sheet namesheet" role="dialog" aria-modal="true" aria-labelledby="nmT">
@@ -683,7 +747,7 @@ function saveAsRoutine(){const d=draft,name=d.name.trim();if(!name){toast('Give 
 function finishW(){const d=draft;
   const ex=d.ex.map(e=>{const o={n:e.n.trim(),s:e.s.filter(s=>num(s.r)>0).map(s=>({w:num(s.w),r:num(s.r),d:s.d||0}))},wu=(e.wu||[]).filter(x=>num(x.w)>0&&num(x.r)>0).map(x=>({w:num(x.w),r:num(x.r)}));if(wu.length)o.wu=wu;return o}).filter(e=>e.n&&e.s.length);
   if(!ex.length){toast('Add at least one exercise with a set');return}
-  const en=d.en||Date.now(),st=d.st||null;put('w',{id:d.id,date:d.date||today(),name:d.name.trim()||'Workout',rid:d.rid||'',ex,t:Date.now(),st,en});
+  const en=d.en||Date.now(),st=d.st||null;const fw={id:d.id,date:d.date||today(),name:d.name.trim()||'Workout',rid:d.rid||'',ex,t:Date.now(),st,en};put('w',fw);socAfterWorkout(fw);
   draft=null;saveDraft();stopRest();toast('Workout saved');location.hash='history'}
 
 /* ---------- HISTORY ---------- */
@@ -788,11 +852,11 @@ function rObj(ex){const o={id:rEdit.id,name:rEdit.name.trim(),ex},old=D.r.find(r
   if(rEdit.days&&rEdit.days.length)o.days=rEdit.days.slice().sort((a,b)=>a-b);if(rEdit.mus&&rEdit.mus.length)o.mus=rEdit.mus.slice();return o}
 
 /* ---------- ROUTING & RENDER ---------- */
-const VIEWS=['progress','log','history','routines'];
+const VIEWS=['progress','log','history','routines','friends'];
 function render(){fillList();for(const n of VIEWS){$('#v-'+n).hidden=n!==view}
   document.querySelectorAll('.tabs a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+view?'page':'false'));
-  ({log:renderLog,history:renderHistory,progress:renderProgress,routines:renderRoutines})[view]()}
-function route(){const h=location.hash.slice(1);view=VIEWS.includes(h)?h:'progress';armed=null;render();window.scrollTo(0,0)}
+  ({log:renderLog,history:renderHistory,progress:renderProgress,routines:renderRoutines,friends:renderFriends})[view]()}
+function route(){const h=location.hash.slice(1);view=VIEWS.includes(h)&&(h!=='friends'||SOC)?h:'progress';armed=null;if(view==='friends'){if(!SS.gid)fView='home';socRefresh(true);fTick()}render();window.scrollTo(0,0)}
 addEventListener('hashchange',route);
 
 const ij=s=>s.split('.').map(Number);
@@ -1055,6 +1119,361 @@ function ahSetup(){shOpen(`<h3>Set up the shortcut</h3><p class="mute">Do this o
   <p class="mute" style="font-size:13px">Each day: run the shortcut, open Gym Tracker and tap Paste. Tip: add the shortcut to your Home Screen, or to Back Tap in Accessibility settings.</p>
   <button class="btn pri" data-shclose>Done</button>`)}
 
+/* SOCIAL-JS-BEGIN */
+/* ---------- FRIENDS ----------
+   Optional. Nothing is sent anywhere until you create or join a group.
+   Messages and weekly summaries are end-to-end encrypted on this phone before they're uploaded,
+   so the server only ever stores scrambled data. Your full workout log never leaves the phone. */
+const FB={key:'AIzaSyCpYM-Ryx1khnEE6s_fIiWL72OD8gLg15k',project:'gym-tracker-c092f',appId:'1:95746340437:web:0dbb6a4b86e7506b2586dc',
+  vapid:'BGiRJwyj0X1Ug9pVygRhbgBgHfgaDyDQvmCvTLPN1VD1mAJIZWLbaPnnQz2orvYNN7PkSUyxCKUshbXJZje7dgk'};
+const PUSH_URL='';   /* the notification Worker's address, added once it's set up */
+const SOC=!!(window.JJ&&window.JJ.http)||!!window.GT_WEB;
+const EP=(()=>{const e={auth:'https://identitytoolkit.googleapis.com/v1',tok:'https://securetoken.googleapis.com/v1',fs:'https://firestore.googleapis.com/v1',push:PUSH_URL},d=LS.get('gt-dev');
+  if(d&&typeof d==='object')for(const k in e)if(typeof d[k]==='string'&&/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(d[k]))e[k]=d[k];return e})();
+let SS=LS.get('gt-soc')||{};
+const ssave=()=>LS.set('gt-soc',SS);
+let fbTok=null,fView='home',fTimer=null,fLoading=false,fBusy='';
+const fx={group:null,members:[],reqs:[],stats:{},weeks:{},msgs:[],err:'',loaded:false};
+(()=>{const c=LS.get('gt-chat');if(c&&c.gid&&c.gid===SS.gid)fx.msgs=c.msgs||[]})();
+
+/* ----- network: the Android app sends requests natively; the iPhone/web version uses fetch ----- */
+const netCb={};let netN=0;
+window.__jjNet=(id,st,txt)=>{const f=netCb[id];if(f){delete netCb[id];f(st,txt)}};
+function net(method,url,body,hdr){hdr=Object.assign({},hdr||{});let b=null;
+  if(body!=null){if(typeof body==='string')b=body;else{b=JSON.stringify(body);if(!hdr['Content-Type'])hdr['Content-Type']='application/json'}}
+  const parse=(st,txt)=>{let j=null;try{j=txt?JSON.parse(txt):null}catch(e){}return{st:+st||0,j}};
+  if(window.JJ&&window.JJ.http)return new Promise(res=>{const id='n'+(++netN),to=setTimeout(()=>{if(netCb[id]){delete netCb[id];res({st:0,j:null})}},30000);
+    netCb[id]=(st,txt)=>{clearTimeout(to);res(parse(st,txt))};try{JJ.http(id,method,url,JSON.stringify(hdr),b==null?'':b)}catch(e){clearTimeout(to);delete netCb[id];res({st:0,j:null})}});
+  return fetch(url,{method,headers:hdr,body:b}).then(async r=>parse(r.status,await r.text())).catch(()=>({st:0,j:null}))}
+
+/* ----- sign-in: an anonymous account per phone; your identity in the group is your encryption key ----- */
+async function fbAuth(){if(fbTok&&fbTok.exp>Date.now()+6e4)return fbTok.t;
+  if(SS.rt){const r=await net('POST',`${EP.tok}/token?key=${FB.key}`,'grant_type=refresh_token&refresh_token='+encodeURIComponent(SS.rt),{'Content-Type':'application/x-www-form-urlencoded'});
+    if(r.st===200&&r.j&&r.j.id_token){fbTok={t:r.j.id_token,exp:Date.now()+(+r.j.expires_in||3600)*1e3};SS.rt=r.j.refresh_token||SS.rt;SS.uid=r.j.user_id||SS.uid;ssave();return fbTok.t}
+    if(r.st===0)throw new Error('offline');
+    Object.assign(SS,{rt:null,uid:null,gid:null,role:null,ring:null,pending:null,push:null});ssave()}
+  const r=await net('POST',`${EP.auth}/accounts:signUp?key=${FB.key}`,{returnSecureToken:true});
+  if(r.st!==200||!r.j||!r.j.idToken)throw new Error(r.st===0?'offline':'auth');
+  SS.uid=r.j.localId;SS.rt=r.j.refreshToken;ssave();fbTok={t:r.j.idToken,exp:Date.now()+(+r.j.expiresIn||3600)*1e3};return fbTok.t}
+
+/* ----- database (Firestore REST) ----- */
+const FSB=()=>`${EP.fs}/projects/${FB.project}/databases/(default)/documents`,FSN=p=>`projects/${FB.project}/databases/(default)/documents/${p}`;
+function tv(x){if(x===null||x===undefined)return{nullValue:null};if(typeof x==='boolean')return{booleanValue:x};if(typeof x==='number')return Number.isInteger(x)?{integerValue:String(x)}:{doubleValue:x};
+  if(typeof x==='string')return{stringValue:x};if(Array.isArray(x))return{arrayValue:{values:x.map(tv)}};const f={};for(const k in x)if(x[k]!==undefined)f[k]=tv(x[k]);return{mapValue:{fields:f}}}
+function fv(v){if(!v||'nullValue'in v)return null;if('booleanValue'in v)return v.booleanValue;if('integerValue'in v)return +v.integerValue;if('doubleValue'in v)return v.doubleValue;
+  if('stringValue'in v)return v.stringValue;if('timestampValue'in v)return Date.parse(v.timestampValue);if('arrayValue'in v)return(v.arrayValue.values||[]).map(fv);
+  if('mapValue'in v){const o={},f=v.mapValue.fields||{};for(const k in f)o[k]=fv(f[k]);return o}return null}
+function fdoc(d){const o={},f=d.fields||{};for(const k in f)o[k]=fv(f[k]);o._id=d.name.split('/').pop();return o}
+const tf=x=>{const f={};for(const k in x)if(x[k]!==undefined)f[k]=tv(x[k]);return f};
+async function fsCall(m,url,body){const t=await fbAuth(),r=await net(m,url,body,{Authorization:'Bearer '+t});if(r.st===0)throw new Error('offline');if(r.st===403)throw new Error('denied');return r}
+async function fsGet(p){const r=await fsCall('GET',`${FSB()}/${p}`);if(r.st===404)return null;if(r.st!==200)throw new Error('fs'+r.st);return fdoc(r.j)}
+async function fsList(p){const r=await fsCall('GET',`${FSB()}/${p}?pageSize=300`);if(r.st!==200)throw new Error('fs'+r.st);return((r.j&&r.j.documents)||[]).map(fdoc)}
+async function fsQuery(parent,sq){const r=await fsCall('POST',`${FSB()}/${parent}:runQuery`,{structuredQuery:sq});if(r.st!==200)throw new Error('fs'+r.st);return(r.j||[]).filter(x=>x.document).map(x=>fdoc(x.document))}
+/* writes: {set:path,data,ts:[server-time fields],create:true,mask:[fields]} or {del:path} */
+async function fsCommit(ws){const writes=ws.map(w=>w.del?{delete:FSN(w.del)}:Object.assign({update:{name:FSN(w.set),fields:tf(w.data)}},
+    w.ts?{updateTransforms:w.ts.map(f=>({fieldPath:f,setToServerValue:'REQUEST_TIME'}))}:{},w.create?{currentDocument:{exists:false}}:{},w.mask?{updateMask:{fieldPaths:w.mask}}:{}));
+  const r=await fsCall('POST',`${FSB()}:commit`,{writes});
+  if(r.st===409||(r.st===400&&/ALREADY_EXISTS|FAILED_PRECONDITION/.test(JSON.stringify(r.j||''))))throw new Error('exists');if(r.st!==200)throw new Error('fs'+r.st);return r.j}
+
+/* ----- encryption (Web Crypto: P-256 key agreement, HKDF, AES-256-GCM) ----- */
+const tenc=new TextEncoder(),tdec=new TextDecoder();
+const b64=u=>{let s='';const a=new Uint8Array(u);for(let i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const ub64=s=>{s=String(s).replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+const CS=()=>{if(!(window.crypto&&crypto.subtle))throw new Error('nocrypto');return crypto.subtle};
+const B32='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',code32=n=>Array.from(rnd(n),x=>B32[x%32]).join('');
+async function myKeys(){if(SS.keys&&SS.keys.priv)return SS.keys;const k=await CS().generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']);
+  const pr=await CS().exportKey('jwk',k.privateKey),pu=await CS().exportKey('jwk',k.publicKey);SS.keys={priv:pr,pub:{kty:'EC',crv:'P-256',x:pu.x,y:pu.y}};ssave();return SS.keys}
+async function wrapKey(theirPub,gid){const k=await myKeys(),C=CS();
+  const priv=await C.importKey('jwk',k.priv,{name:'ECDH',namedCurve:'P-256'},false,['deriveBits']);
+  const pub=await C.importKey('jwk',{kty:'EC',crv:'P-256',x:theirPub.x,y:theirPub.y},{name:'ECDH',namedCurve:'P-256'},false,[]);
+  const bits=await C.deriveBits({name:'ECDH',public:pub},priv,256),h=await C.importKey('raw',bits,'HKDF',false,['deriveKey']);
+  return C.deriveKey({name:'HKDF',hash:'SHA-256',salt:tenc.encode('gt|'+gid),info:tenc.encode('gt-wrap-v1')},h,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function seal(key,obj,aad){const iv=rnd(12),ct=await CS().encrypt({name:'AES-GCM',iv,additionalData:tenc.encode(aad)},key,tenc.encode(JSON.stringify(obj)));return{iv:b64(iv),ct:b64(ct)}}
+async function unseal(key,iv,ct,aad){const pt=await CS().decrypt({name:'AES-GCM',iv:ub64(iv),additionalData:tenc.encode(aad)},key,ub64(ct));return JSON.parse(tdec.decode(pt))}
+const gkc={};
+async function gk(v){const raw=SS.ring&&SS.ring[v];if(!raw)throw new Error('nokey');const c=v+':'+raw;if(!gkc[c])gkc[c]=await CS().importKey('raw',ub64(raw),'AES-GCM',false,['encrypt','decrypt']);return gkc[c]}
+const curV=()=>Math.max(0,...Object.keys(SS.ring||{}).map(Number));
+async function secCode(pub){if(!pub||!pub.x)return'';const h=new Uint8Array(await CS().digest('SHA-256',tenc.encode(pub.x+'.'+pub.y)));let n=0;for(let i=0;i<5;i++)n=n*256+h[i];
+  const s=String(n%1e8).padStart(8,'0');return s.slice(0,4)+' '+s.slice(4)}
+async function recDerive(code){const c=String(code).toUpperCase().replace(/[^A-Z0-9]/g,''),C=CS();
+  const id=b64(await C.digest('SHA-256',tenc.encode('gt-rec-id|'+c))).replace(/[^A-Za-z0-9]/g,'').slice(0,40);
+  const h=await C.importKey('raw',tenc.encode(c),'HKDF',false,['deriveKey']);
+  const key=await C.deriveKey({name:'HKDF',hash:'SHA-256',salt:tenc.encode('gt-rec'),info:tenc.encode('gt-rec-key')},h,{name:'AES-GCM',length:256},true,['encrypt','decrypt']);return{id,key,c}}
+async function wrapFor(m,ring,gid){const k=await myKeys(),s=await seal(await wrapKey(m.pub,gid||SS.gid),ring,'ring|'+(gid||SS.gid)+'|'+m._id);
+  return{from:SS.uid,fpub:k.pub,v:Math.max(...Object.keys(ring).map(Number)),iv:s.iv,ct:s.ct}}
+async function unwrapMine(m,gid){const w=m.wrap;return unseal(await wrapKey(w.fpub,gid),w.iv,w.ct,'ring|'+gid+'|'+SS.uid)}
+
+/* ----- group actions ----- */
+const devType=()=>window.GT_WEB?'iphone':(window.JJ?'android':'web');
+const appVer=()=>{try{return window.JJ&&JJ.version?JJ.version():(window.GT_VER||'')}catch(e){return''}};
+const myName=()=>(getName()||'Me').slice(0,40);
+const fmtCode=c=>c.replace(/(.{4})(?=.)/g,'$1-');
+function resetGroup(){Object.assign(SS,{gid:null,role:null,ring:null,pending:null,gname:null,rec:null,keyWarn:null,lastStat:0,weekHash:null,seen:0});ssave();
+  Object.assign(fx,{group:null,members:[],reqs:[],stats:{},weeks:{},msgs:[],loaded:false});LS.set('gt-chat',null);fView='home'}
+
+async function socCreate(gname){await fbAuth();const k=await myKeys();
+  if(await fsGet('app/main'))throw new Error('group-exists');
+  const gid=b64(rnd(15)).replace(/[-_]/g,'x'),ring={1:b64(rnd(32))},inv='GT-'+code32(4)+'-'+code32(4),rc=code32(24),R=await recDerive(rc);
+  const wrap=await wrapFor({_id:SS.uid,pub:k.pub},ring,gid),rs=await seal(R.key,ring,'rec|'+gid);
+  await fsCommit([{set:`groups/${gid}`,data:{name:gname,owner:SS.uid,keyVer:1,invite:inv},ts:['created'],create:true},{set:'app/main',data:{gid},create:true},
+    {set:`groups/${gid}/members/${SS.uid}`,data:{name:myName(),role:'admin',pub:k.pub,wrap},ts:['joined'],create:true},
+    {set:`invites/${inv}`,data:{gid,name:gname},create:true},{set:`recovery/${R.id}`,data:{gid,iv:rs.iv,ct:rs.ct},create:true}]);
+  Object.assign(SS,{gid,role:'admin',ring,gname,rec:{id:R.id,k:b64(await CS().exportKey('raw',R.key)),code:rc},pending:null,declined:false,removed:false});ssave();return rc}
+function normInvite(c){c=String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.startsWith('GT'))c=c.slice(2);return c.length===8?'GT-'+c.slice(0,4)+'-'+c.slice(4):''}
+async function socJoin(code){const c=normInvite(code);if(!c)throw new Error('badcode');await fbAuth();const k=await myKeys();
+  const inv=await fsGet('invites/'+c);if(!inv)throw new Error('badcode');
+  await fsCommit([{set:`groups/${inv.gid}/requests/${SS.uid}`,data:{name:myName(),pub:k.pub,code:c,device:devType()},ts:['at']}]);
+  SS.pending={gid:inv.gid,gname:inv.name};SS.declined=false;SS.removed=false;ssave();pushSave().catch(()=>{});notify('join',{gid:inv.gid})}
+async function socCancel(){const p=SS.pending;if(p)await fsCommit([{del:`groups/${p.gid}/requests/${SS.uid}`}]).catch(()=>{});SS.pending=null;ssave()}
+async function socCheckPending(){const p=SS.pending;if(!p)return false;let m=null;
+  try{m=await fsGet(`groups/${p.gid}/members/${SS.uid}`)}catch(e){if(e.message!=='denied')throw e}
+  if(!m){const rq=await fsGet(`groups/${p.gid}/requests/${SS.uid}`).catch(()=>1);if(!rq){SS.pending=null;SS.declined=true;ssave()}return false}
+  const ring=await unwrapMine(m,p.gid);Object.assign(SS,{gid:p.gid,role:m.role,ring,gname:p.gname,pending:null});ssave();pushSave().catch(()=>{});return true}
+async function socRecover(code){await fbAuth();const k=await myKeys(),R=await recDerive(code),rd=await fsGet('recovery/'+R.id);if(!rd)throw new Error('badrec');
+  const ring=await unseal(R.key,rd.iv,rd.ct,'rec|'+rd.gid),gid=rd.gid,wrap=await wrapFor({_id:SS.uid,pub:k.pub},ring,gid);
+  await fsCommit([{set:'claims/'+SS.uid,data:{rid:R.id}},{set:`groups/${gid}/members/${SS.uid}`,data:{name:myName(),role:'admin',pub:k.pub,wrap},ts:['joined'],create:true}]);
+  Object.assign(SS,{gid,role:'admin',ring,pending:null,removed:false,rec:{id:R.id,k:b64(await CS().exportKey('raw',R.key)),code:R.c}});ssave()}
+async function recSeal(ring){if(!SS.rec)return null;const rk=await CS().importKey('raw',ub64(SS.rec.k),'AES-GCM',false,['encrypt']),rs=await seal(rk,ring,'rec|'+SS.gid);
+  return{set:'recovery/'+SS.rec.id,data:{gid:SS.gid,iv:rs.iv,ct:rs.ct}}}
+async function socApprove(r){const wrap=await wrapFor({_id:r._id,pub:r.pub},SS.ring);
+  await fsCommit([{set:`groups/${SS.gid}/members/${r._id}`,data:{name:String(r.name||'Friend').slice(0,40),role:'member',pub:r.pub,wrap},ts:['joined'],create:true},{del:`groups/${SS.gid}/requests/${r._id}`}]);
+  notify('approved',{to:r._id})}
+async function socDecline(r){await fsCommit([{del:`groups/${SS.gid}/requests/${r._id}`}])}
+async function socSetRole(m,role){await fsCommit([{set:`groups/${SS.gid}/members/${m._id}`,data:{role},mask:['role']}])}
+/* Removing someone gives everyone left a fresh group key, so they can't read anything new. */
+async function socRemove(m){const nv=Math.max(curV(),(fx.group&&fx.group.keyVer)||0)+1,ring=Object.assign({},SS.ring,{[nv]:b64(rnd(32))}),g=SS.gid;
+  const ws=[{del:`groups/${g}/members/${m._id}`},{del:`groups/${g}/weeks/${m._id}`},{del:`groups/${g}/stat/${m._id}`},{del:`groups/${g}/push/${m._id}`},{set:`groups/${g}`,data:{keyVer:nv},mask:['keyVer']}];
+  for(const o of fx.members)if(o._id!==m._id)ws.push({set:`groups/${g}/members/${o._id}`,data:{wrap:await wrapFor(o,ring)},mask:['wrap']});
+  const rs=await recSeal(ring);if(rs)ws.push(rs);await fsCommit(ws);SS.ring=ring;ssave()}
+async function socLeave(){const g=SS.gid;if(g)await fsCommit([{del:`groups/${g}/weeks/${SS.uid}`},{del:`groups/${g}/stat/${SS.uid}`},{del:`groups/${g}/push/${SS.uid}`},{del:`groups/${g}/members/${SS.uid}`}]);resetGroup()}
+async function socResetInvite(){const g=fx.group,ni='GT-'+code32(4)+'-'+code32(4),ws=[{set:'invites/'+ni,data:{gid:SS.gid,name:g.name},create:true},{set:'groups/'+SS.gid,data:{invite:ni},mask:['invite']}];
+  if(g.invite)ws.unshift({del:'invites/'+g.invite});await fsCommit(ws);g.invite=ni}
+
+/* ----- messages ----- */
+async function socSend(obj){const v=curV(),s=await seal(await gk(v),obj,'msg|'+SS.gid+'|'+SS.uid);
+  await fsCommit([{set:`groups/${SS.gid}/messages/${b64(rnd(15))}`,data:{from:SS.uid,v,iv:s.iv,ct:s.ct},ts:['at'],create:true}])}
+async function socFetchMsgs(){const last=fx.msgs.length?fx.msgs[fx.msgs.length-1].at:0,col=[{collectionId:'messages'}],ob=d=>[{field:{fieldPath:'at'},direction:d}];
+  let rows=await fsQuery('groups/'+SS.gid,last?{from:col,where:{fieldFilter:{field:{fieldPath:'at'},op:'GREATER_THAN',value:{timestampValue:new Date(last).toISOString()}}},orderBy:ob('ASCENDING'),limit:200}
+    :{from:col,orderBy:ob('DESCENDING'),limit:100});
+  if(!last)rows.reverse();const have=new Set(fx.msgs.map(m=>m.id));let added=0;
+  for(const r of rows){if(have.has(r._id))continue;let o;try{o=await unseal(await gk(r.v),r.iv,r.ct,'msg|'+SS.gid+'|'+r.from)}catch(e){o={t:'msg',x:'',bad:1}}
+    fx.msgs.push(Object.assign({},o,{id:r._id,from:r.from,at:r.at}));added++}
+  if(added){fx.msgs.sort((a,b)=>a.at-b.at);fx.msgs=fx.msgs.slice(-300);LS.set('gt-chat',{gid:SS.gid,msgs:fx.msgs})}return added}
+
+/* ----- weekly summary: only what you choose to share, encrypted before upload ----- */
+const addDays=(d,n)=>{const x=parseD(d);return ymd(new Date(x.getFullYear(),x.getMonth(),x.getDate()+n))};
+const monday=d=>{const x=parseD(d);return addDays(d,-((x.getDay()+6)%7))};
+const e1=(w,r)=>w*(1+Math.min(r,12)/30);
+function weekData(start){const end=addDays(start,7),ws=D.w.filter(w=>w.date>=start&&w.date<end),lifts={},pbs=[];
+  for(const w of ws)for(const e of w.ex||[])for(const s of e.s||[]){const n=e.n,c=lifts[n];if(num(s.r)>0&&(!c||s.w>c[0]||(s.w===c[0]&&s.r>c[1])))lifts[n]=[num(s.w),num(s.r)]}
+  for(const w of ws)for(const e of w.ex||[]){const best=Math.max(0,...(e.s||[]).map(s=>num(s.w)));if(!(best>0))continue;
+    const prev=D.w.filter(x=>x.date<w.date||(x.date===w.date&&(x.t||0)<(w.t||0))).flatMap(x=>(x.ex||[]).filter(y=>key(y.n)===key(e.n)).flatMap(y=>(y.s||[]).map(s=>num(s.w))));
+    if(prev.length&&best>Math.max(...prev)){const s=e.s.find(s=>num(s.w)===best),i=pbs.findIndex(p=>key(p[0])===key(e.n));if(i<0)pbs.push([e.n,best,num(s.r)]);else if(best>pbs[i][1])pbs[i]=[e.n,best,num(s.r)]}}
+  return{s:new Set(ws.map(w=>w.date)).size,lifts,pbs}}
+function workoutPBs(w){const out=[];for(const e of w.ex||[]){const best=Math.max(0,...(e.s||[]).map(s=>num(s.w)));if(!(best>0))continue;
+    const prev=D.w.filter(x=>x.id!==w.id&&(x.date<w.date||(x.date===w.date&&(x.t||0)<(w.t||0)))).flatMap(x=>(x.ex||[]).filter(y=>key(y.n)===key(e.n)).flatMap(y=>(y.s||[]).map(s=>num(s.w))));
+    if(prev.length&&best>Math.max(...prev))out.push([e.n,best,num((e.s.find(s=>num(s.w)===best)||{}).r)])}return out}
+function myStreak(){const ds=new Set(D.w.map(w=>w.date));let d=today();if(!ds.has(d))d=addDays(d,-1);let n=0;while(ds.has(d)){n++;d=addDays(d,-1)}return n}
+function mySummary(){const W=monday(today()),cur=weekData(W),prev=weekData(addDays(W,-7)),sh=Object.assign({s:true,l:true,p:true},SS.share||{});
+  let prog=null;if(sh.l){prog={};const from=addDays(W,-28),old={};
+    for(const w of D.w.filter(w=>w.date>=from&&w.date<W))for(const e of w.ex||[])for(const s of e.s||[]){const v=e1(num(s.w),num(s.r));if(num(s.r)>0&&v>(old[key(e.n)]||0))old[key(e.n)]=v}
+    for(const n in cur.lifts){const b=old[key(n)];if(b){const c=e1(cur.lifts[n][0],cur.lifts[n][1]);prog[n]=Math.round((c/b-1)*100)}}}
+  return{wk:W,cur:{s:sh.s?cur.s:null,lifts:sh.l?cur.lifts:null,pbs:sh.p?cur.pbs:null},prev:{s:sh.s?prev.s:null,lifts:sh.l?prev.lifts:null},prog,streak:sh.s?myStreak():null}}
+async function weekUpload(force){if(!SS.gid||!SS.ring)return;const s=mySummary(),h=JSON.stringify(s);if(!force&&h===SS.weekHash&&Date.now()-(SS.weekAt||0)<6*36e5)return;
+  const v=curV(),e=await seal(await gk(v),s,'week|'+SS.gid+'|'+SS.uid);await fsCommit([{set:`groups/${SS.gid}/weeks/${SS.uid}`,data:{v,iv:e.iv,ct:e.ct},ts:['at']}]);
+  SS.weekHash=h;SS.weekAt=Date.now();ssave();fx.weeks[SS.uid]=s}
+async function statUpload(){if(!SS.gid||Date.now()-(SS.lastStat||0)<10*6e4)return;
+  await fsCommit([{set:`groups/${SS.gid}/stat/${SS.uid}`,data:{ver:String(appVer()||''),device:devType(),notif:!!SS.push},ts:['last']}]);SS.lastStat=Date.now();ssave()}
+
+/* ----- notifications ----- */
+function notify(kind,extra){if(!EP.push||!SS.uid)return;const body=Object.assign({kind,gid:SS.gid},extra||{});
+  fbAuth().then(t=>net('POST',EP.push.replace(/\/$/,'')+'/notify',body,{Authorization:'Bearer '+t})).catch(()=>{})}
+const standalone=()=>!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
+function pushSupport(){if(window.JJ&&window.JJ.pushToken)return'android';if(!window.GT_WEB)return'';if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window))return standalone()?'unsupported':'browser';return standalone()?'web':'browser'}
+async function pushToken(){const t=pushSupport();
+  if(t==='android')return new Promise(res=>{let done=false;const fin=v=>{if(!done){done=true;res(v||'')}};window.__jjPushTok=fin;try{JJ.notifAsk&&JJ.notifAsk();const c=JJ.pushToken();if(c)fin(c)}catch(e){fin('')}setTimeout(()=>fin(''),20000)});
+  if(t!=='web')throw new Error('nopush-'+t);
+  if(Notification.permission!=='granted'&&await Notification.requestPermission()!=='granted')throw new Error('perm');
+  const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ub64(FB.vapid)});
+  return fcmRegister(sub)}
+/* Registers this iPhone with Firebase Cloud Messaging — the same two calls Firebase's own web library makes. */
+async function fcmRegister(sub){const H={'x-goog-api-key':FB.key},FIS=`https://firebaseinstallations.googleapis.com/v1/projects/${FB.project}/installations`;let f=LS.get('gt-fis');
+  if(!f){const r0=rnd(17);r0[0]=0x70|(r0[0]&0x0f);const r=await net('POST',FIS,{fid:b64(r0).slice(0,22),authVersion:'FIS_v2',appId:FB.appId,sdkVersion:'w:0.6.4'},H);
+    if(r.st!==200||!r.j)throw new Error('fis'+r.st);f={fid:r.j.fid,rt:r.j.refreshToken,at:r.j.authToken.token,exp:Date.now()+parseInt(r.j.authToken.expiresIn)*1e3};LS.set('gt-fis',f)}
+  if(f.exp<Date.now()+6e4){const r=await net('POST',`${FIS}/${f.fid}/authTokens:generate`,{installation:{sdkVersion:'w:0.6.4',appId:FB.appId}},Object.assign({Authorization:'FIS_v2 '+f.rt},H));
+    if(r.st!==200||!r.j)throw new Error('fis'+r.st);f.at=r.j.token;f.exp=Date.now()+parseInt(r.j.expiresIn)*1e3;LS.set('gt-fis',f)}
+  const k=sub.toJSON().keys,r=await net('POST',`https://fcmregistrations.googleapis.com/v1/projects/${FB.project}/registrations`,{web:{endpoint:sub.endpoint,auth:k.auth,p256dh:k.p256dh,applicationPubKey:FB.vapid}},Object.assign({'x-goog-firebase-installations-auth':'FIS '+f.at},H));
+  if(r.st!==200||!r.j||!r.j.token)throw new Error('fcm'+r.st);return r.j.token}
+async function pushOn(){const token=await pushToken();if(!token)throw new Error('notoken');SS.push={type:pushSupport()==='android'?'android':'web',token};ssave();await pushSave();SS.lastStat=0;statUpload().catch(()=>{})}
+async function pushSave(){const g=SS.gid||(SS.pending&&SS.pending.gid);if(!g||!SS.push)return;const n=Object.assign({chat:true,pb:true,weekly:true},SS.notif||{});
+  await fsCommit([{set:`groups/${g}/push/${SS.uid}`,data:{type:SS.push.type,token:SS.push.token,chat:n.chat,pb:n.pb,weekly:n.weekly},ts:['at']}])}
+async function pushOff(){const g=SS.gid;SS.push=null;ssave();if(g)await fsCommit([{del:`groups/${g}/push/${SS.uid}`}])}
+
+/* ----- loading ----- */
+function isGone(e){return e&&e.message==='denied'}
+async function socLoad(){if(!SS.gid)return;let g,ms;
+  try{[g,ms]=await Promise.all([fsGet('groups/'+SS.gid),fsList(`groups/${SS.gid}/members`)])}catch(e){if(isGone(e)){resetGroup();SS.removed=true;ssave();return}throw e}
+  const me=ms.find(m=>m._id===SS.uid);if(!g||!me){resetGroup();SS.removed=true;ssave();return}
+  fx.group=g;fx.members=ms;SS.role=me.role;SS.gname=g.name;
+  if(me.wrap&&(me.wrap.v>curV()||!SS.ring)){try{SS.ring=Object.assign({},SS.ring||{},await unwrapMine(me,SS.gid))}catch(e){SS.keyWarn=1}}
+  const from=ms.find(m=>m._id===(me.wrap&&me.wrap.from));SS.keyWarn=!!(from&&me.wrap&&from.pub&&from.pub.x!==me.wrap.fpub.x);ssave();
+  if(SS.push&&SS.push.type==='android'&&window.JJ&&JJ.pushToken){try{const t=JJ.pushToken();if(t&&t!==SS.push.token){SS.push.token=t;ssave();pushSave().catch(()=>{})}}catch(e){}}
+  if(me.name!==myName())fsCommit([{set:`groups/${SS.gid}/members/${SS.uid}`,data:{name:myName()},mask:['name']}]).catch(()=>{});
+  const jobs=[socFetchMsgs(),fsList(`groups/${SS.gid}/weeks`).then(async ws=>{const out={};for(const w of ws){try{out[w._id]=await unseal(await gk(w.v),w.iv,w.ct,'week|'+SS.gid+'|'+w._id)}catch(e){}}fx.weeks=out})];
+  if(SS.role==='admin')jobs.push(fsList(`groups/${SS.gid}/requests`).then(r=>{fx.reqs=r}),fsList(`groups/${SS.gid}/stat`).then(st=>{fx.stats={};for(const s of st)fx.stats[s._id]=s}));
+  await Promise.all(jobs);
+  /* Admins quietly re-share the current key with anyone who's missing it (after a removal or a recovery). */
+  if(SS.role==='admin'&&g.keyVer&&SS.ring&&SS.ring[g.keyVer]){const ws=[];for(const m of ms)if(!m.wrap||m.wrap.v<g.keyVer)ws.push({set:`groups/${SS.gid}/members/${m._id}`,data:{wrap:await wrapFor(m,SS.ring)},mask:['wrap']});if(ws.length)await fsCommit(ws).catch(()=>{})}
+  await Promise.all([weekUpload().catch(()=>{}),statUpload().catch(()=>{})]);fx.loaded=true}
+async function socRefresh(quiet){if(!SOC||fLoading)return;fLoading=true;if(!quiet)fx.err='';
+  try{if(SS.pending){if(await socCheckPending()){toast('You’re in');await socLoad()}}else if(SS.gid)await socLoad()}
+  catch(e){fx.err=e.message==='offline'?'You’re offline. Showing what was saved on this phone.':e.message==='nocrypto'?'This phone’s browser can’t do encryption, so Friends isn’t available.':'Couldn’t reach the server. Try again in a moment.'}
+  fLoading=false;if(view==='friends')renderFriends();updBadge()}
+function socAfterWorkout(w){if(!SS.gid||!SS.ring)return;const sh=Object.assign({p:true},SS.share||{});
+  (async()=>{if(sh.p){const pbs=workoutPBs(w);
+      for(const p of pbs.slice(0,3)){await socSend({t:'pb',n:p[0],kg:p[1],r:p[2]});notify('pb')}}
+    await weekUpload(true)})().catch(()=>{})}
+function updBadge(){const b=$('#fbadge');if(!b)return;const n=SS.gid?fx.msgs.filter(m=>m.at>(SS.seen||0)&&m.from!==SS.uid).length:0,r=SS.role==='admin'?fx.reqs.length:0,t=n+r;b.textContent=t>9?'9+':t;b.hidden=!t}
+
+/* ----- comparison notes ----- */
+const LIFT_VERB=[[/bench/,'benched'],[/squat/,'squatted'],[/deadlift/,'deadlifted'],[/overhead press|shoulder press|military/,'pressed']];
+function weekOf(s,X){if(!s)return null;if(s.wk===X)return s.cur;if(addDays(s.wk,-7)===X&&s.prev)return s.prev;return null}
+function pick(arr,seed){let h=0;for(const c of seed)h=(h*31+c.charCodeAt(0))>>>0;return arr[h%arr.length]}
+function notes(){const W=monday(today()),L=addDays(W,-7),me=mySummary(),out=[],nm=id=>(fx.members.find(m=>m._id===id)||{}).name||'A friend',day=today();
+  const others=Object.keys(fx.weeks).filter(id=>id!==SS.uid&&fx.members.some(m=>m._id===id));
+  for(const id of others){const s=fx.weeks[id],n=nm(id),wl=weekOf(s,L),wc=weekOf(s,W);
+    if(wl&&wl.s!=null&&me.prev.s!=null){if(wl.s>me.prev.s)out.push({p:3,i:'flame',t:pick([`${n} went to the gym more times than you last week. Get cracking.`,`${n} trained ${wl.s} times last week to your ${me.prev.s}. Time to catch up.`,`${n} beat you on sessions last week, ${wl.s} to ${me.prev.s}.`],day+n)});
+      else if(wl.s<me.prev.s)out.push({p:1,i:'trophy',t:`You out-trained ${n} last week: ${me.prev.s} sessions to ${wl.s}.`})}
+    if(wc&&wc.lifts&&me.cur.lifts)for(const ex in wc.lifts){const mine=Object.keys(me.cur.lifts).find(x=>key(x)===key(ex));if(!mine)continue;const a=wc.lifts[ex][0],b=me.cur.lifts[mine][0],d=Math.round((a-b)*10)/10;
+      const vb=(LIFT_VERB.find(([re])=>re.test(key(ex)))||[])[1];
+      if(d>0)out.push({p:3,i:'barbell',t:vb?`${n} ${vb} ${d}kg more than you this week: ${a}kg vs ${b}kg.`:`${n} lifted ${d}kg more than you on ${ex.toLowerCase()} this week: ${a}kg vs ${b}kg.`});
+      else if(d<0)out.push({p:2,i:'trophy',t:`You out-lifted ${n} on ${ex.toLowerCase()} this week: ${b}kg vs ${a}kg.`})}
+    if(wc&&wc.pbs)for(const p of wc.pbs.slice(0,2))out.push({p:2,i:'trophy',t:`${n} hit a new PB: ${p[0]} ${p[1]}kg × ${p[2]}.`});
+    if(s.prog&&me.prog&&s.wk===W)for(const ex in s.prog){const mine=Object.keys(me.prog).find(x=>key(x)===key(ex));if(!mine)continue;const a=s.prog[ex],b=me.prog[mine];if(a===b)continue;
+      out.push(b>a?{p:2,i:'trend',t:`You beat ${n} on ${ex.toLowerCase()} progress: ${b>=0?'+':''}${b}% vs ${a>=0?'+':''}${a}% this month.`}:{p:2,i:'trend',t:`${n} is improving faster on ${ex.toLowerCase()}: ${a>=0?'+':''}${a}% vs ${b>=0?'+':''}${b}% this month.`})}
+    if(s.wk===W&&s.streak>=3)out.push({p:1,i:'flame',t:`${n}’s on a ${s.streak}-day streak.`});
+    if(wc&&wc.s===0&&new Date().getDay()>=4)out.push({p:1,i:'clock',t:`${n} hasn’t trained this week yet.`})}
+  return out.sort((a,b)=>b.p-a.p).slice(0,5)}
+function board(){const W=monday(today()),me=mySummary();
+  return fx.members.map(m=>{const s=m._id===SS.uid?me.cur:weekOf(fx.weeks[m._id],W);return{id:m._id,name:m._id===SS.uid?'You':m.name,s:s&&s.s!=null?s.s:null}})
+    .sort((a,b)=>(b.s??-1)-(a.s??-1)||a.name.localeCompare(b.name))}
+
+/* ----- Friends tab ----- */
+const ICO={flame:'M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3-1-3 0-6 1-9z',barbell:'M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12',trophy:'M8 4h8v5a4 4 0 0 1-8 0zM5 5h3v2a3 3 0 0 1-3-2zM19 5h-3v2a3 3 0 0 0 3-2zM12 13v4M8 20h8',trend:'M3 17l6-6 4 4 8-8M15 7h6v6',clock:'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z',lock:'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3'};
+const icon=(n,c)=>`<svg class="fi ${c||''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[n]}"/></svg>`;
+function ago(t){if(!t)return'never';const m=Math.round((Date.now()-t)/6e4);if(m<2)return'now';if(m<60)return m+'m ago';const h=Math.round(m/60);if(h<24)return h+'h ago';const d=Math.round(h/24);return d===1?'yesterday':d+' days ago'}
+function fHead(title,back){return `<div class="sec-h"><h2>${esc(title)}</h2>${back?`<button class="btn sm" data-fv="${back}">Back</button>`:''}</div>`}
+function renderFriends(){const v=$('#v-friends');if(!v)return;const keep=$('#chatIn'),kv=keep?keep.value:'',kf=keep&&document.activeElement===keep;
+  v.innerHTML=friendsHtml();const ci=$('#chatIn');if(ci){ci.value=kv;if(kf)ci.focus()}const cl=$('#chatList');if(cl)cl.scrollTop=cl.scrollHeight;
+  if(fView==='chat'&&SS.gid){SS.seen=Date.now();ssave();updBadge()}
+  if(fView==='settings'||fView==='manage'||(!SS.gid&&SS.pending))fillCodes()}
+async function fillCodes(){for(const el of document.querySelectorAll('[data-sc]')){const m=el.dataset.sc==='me'?{pub:SS.keys&&SS.keys.pub}:(fx.members.find(x=>x._id===el.dataset.sc)||fx.reqs.find(x=>x._id===el.dataset.sc));if(m&&m.pub)el.textContent=await secCode(m.pub)}}
+function friendsHtml(){const err=fx.err?`<p class="ferr" role="alert">${esc(fx.err)}</p>`:'';
+  if(!(window.crypto&&crypto.subtle))return fHead('Friends')+`<div class="card fcard"><p>This phone’s browser can’t do encryption, so Friends isn’t available.</p></div>`;
+  if(SS.pending)return fHead('Friends')+err+`<div class="card fcard fcen"><div class="fbig warn">${icon('clock')}</div><h3>Request sent to ${esc(SS.pending.gname||'the group')}</h3>
+    <p class="mute">An admin needs to approve you. You’ll get a notification if they’re turned on.</p>
+    <div class="fcode"><small>Your security code</small><b data-sc="me">····</b><small>The admin sees the same code. Check it matches in person if you can.</small></div>
+    ${pushRow()}<div class="tacts"><button class="btn pri" data-fcheck>Check now</button><button class="btn ghost" data-fcancel>Cancel request</button></div></div>`;
+  if(!SS.gid)return fHead('Friends')+err+(SS.removed?`<p class="fnote">You’re no longer in the group.</p>`:'')+(SS.declined?`<p class="fnote">Your request wasn’t approved. Check the code with the person who invited you.</p>`:'')+
+    `<div class="card fcard fcen"><div class="fbig">${icon('trophy')}</div><h3>Train with friends</h3><p class="mute">Chat, compare weeks and see who’s lifting most. Invite only, end-to-end encrypted, and your full log stays on this phone.</p>
+    <form id="fJoin" class="fform"><label class="lbl" for="fCode">Invite code</label><input class="f" id="fCode" autocomplete="off" autocapitalize="characters" placeholder="GT-7KQ2-M9XA">
+    <p class="imerr" id="fErr" role="alert"></p><button class="btn pri" ${fBusy?'disabled':''}>${fBusy==='join'?'Joining…':'Join group'}</button></form>
+    <div class="tacts"><button class="btn" data-fcreate ${fBusy?'disabled':''}>${fBusy==='create'?'Creating…':'Create a group'}</button><button class="btn ghost" data-frec>Restore admin with a recovery code</button></div>
+    <p class="mute fsmall">${icon('lock')} You’ll appear as “${esc(myName())}”. Tap your name at the top to change it.</p></div>`;
+  if(fView==='chat')return chatHtml();
+  if(fView==='settings')return settingsHtml()+err;
+  if(fView==='manage'&&SS.role==='admin')return manageHtml()+err;
+  const b=board(),ns=notes(),last=fx.msgs[fx.msgs.length-1],unread=fx.msgs.filter(m=>m.at>(SS.seen||0)&&m.from!==SS.uid).length;
+  return `<div class="sec-h"><h2>${esc(SS.gname||'Friends')}</h2><button class="btn sm" data-fv="settings" aria-label="Group settings">Settings</button></div>${err}
+  ${SS.keyWarn?`<p class="ferr">Your group key came from someone whose security code has changed. Ask an admin to check.</p>`:''}
+  ${SS.role==='admin'&&fx.reqs.length?`<button class="card freq" data-fv="manage"><b>${fx.reqs.length} ${fx.reqs.length===1?'person wants':'people want'} to join</b><span>Review</span></button>`:''}
+  <div class="card fcard"><div class="fh"><h3>This week</h3><small>Mon–Sun</small></div><ol class="fboard">${b.map((r,i)=>`<li class="${r.id===SS.uid?'me':''}"><span>${i+1} · ${esc(r.name)}</span><span>${r.s==null?'–':r.s+' session'+(r.s===1?'':'s')}</span></li>`).join('')}</ol></div>
+  ${ns.length?`<div class="card fcard fnotes">${ns.map(n=>`<p>${icon(n.i,n.i)}<span>${esc(n.t)}</span></p>`).join('')}</div>`:`<div class="card fcard"><p class="mute">Notes appear here once friends have logged workouts this week.</p></div>`}
+  <button class="card fchat" data-fv="chat"><div class="fh"><h3>Chat</h3>${unread?`<span class="fcount">${unread}</span>`:''}</div><p class="mute">${last?esc(msgName(last.from)+': '+msgText(last)):'Say hello to the group'}</p></button>
+  ${!SS.push&&pushSupport()?`<div class="card fcard">${pushRow()}</div>`:''}`}
+function msgName(id){return id===SS.uid?'You':(fx.members.find(m=>m._id===id)||{}).name||'Former member'}
+function msgText(m){return m.bad?'Message couldn’t be decrypted':m.t==='pb'?`hit a PB: ${m.n} ${m.kg}kg × ${m.r}`:m.x||''}
+function chatHtml(){return `<div class="sec-h"><h2>Chat</h2><button class="btn sm" data-fv="home">Back</button></div>
+  <div class="card fchatbox"><p class="mute fsmall fcen">${icon('lock')} Messages are end-to-end encrypted</p><div id="chatList" class="clist">${chatList()}</div>
+  <form id="fSend" class="csend"><input class="f" id="chatIn" maxlength="1000" autocomplete="off" placeholder="Message" aria-label="Message"><button class="btn pri" aria-label="Send">Send</button></form></div>`}
+function chatList(){if(!fx.msgs.length)return'<p class="mute fcen">No messages yet.</p>';let lastDay='';
+  return fx.msgs.map(m=>{const d=new Date(m.at),dk=ymd(d),sep=dk!==lastDay?`<p class="cday">${esc(dk===today()?'Today':fmtD(dk,{weekday:'short',day:'numeric',month:'short'}))}</p>`:'';lastDay=dk;
+    const mine=m.from===SS.uid,tm=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+    if(m.t==='pb')return sep+`<div class="cpb">${icon('trophy')} ${esc(msgName(m.from))} hit a PB: ${esc(m.n)} ${esc(m.kg)}kg × ${esc(m.r)}</div>`;
+    return sep+`<div class="cmsg ${mine?'mine':''}">${mine?'':`<small>${esc(msgName(m.from))}</small>`}<span>${esc(msgText(m))}</span><time>${esc(tm)}</time></div>`}).join('')}
+function pushRow(){const t=pushSupport();if(!t)return'';
+  if(SS.push)return `<p class="mute fsmall">Notifications are on for this phone.</p>`;
+  if(t==='browser')return `<p class="mute fsmall">To get notifications, open Gym Tracker from its Home Screen icon.</p>`;
+  if(t==='unsupported')return `<p class="mute fsmall">This phone doesn’t support notifications for Home Screen apps. Update iOS to 16.4 or later.</p>`;
+  return `<button class="btn" data-fpush>Turn on notifications</button>`}
+function tog(k,on,label,sub){return `<label class="ftog"><span><b>${label}</b>${sub?`<small>${sub}</small>`:''}</span><input type="checkbox" data-ftog="${k}" ${on?'checked':''}></label>`}
+function settingsHtml(){const sh=Object.assign({s:true,l:true,p:true},SS.share||{}),n=Object.assign({chat:true,pb:true,weekly:true},SS.notif||{});
+  return fHead('Group settings','home')+`${SS.role==='admin'?`<button class="card freq" data-fv="manage"><b>Manage group</b><span>Members, requests, invite code</span></button>`:''}
+  <div class="card fcard"><h3>What you share</h3><p class="mute fsmall">Encrypted, and only seen by group members.</p>${tog('s',sh.s,'Sessions and streak')}${tog('l',sh.l,'Top lifts and progress')}${tog('p',sh.p,'New PBs','Posted in the chat when you hit one')}</div>
+  <div class="card fcard"><h3>Notifications</h3>${SS.push?tog('chat',n.chat,'Chat messages')+tog('pb',n.pb,'Friends’ PBs')+tog('weekly',n.weekly,'Sunday roundup')+'<button class="btn ghost" data-fpushoff>Turn off on this phone</button>':pushRow()||'<p class="mute fsmall">Not available here.</p>'}</div>
+  <div class="card fcard"><h3>Your security code</h3><p class="fcodebig" data-sc="me">····</p><p class="mute fsmall">Admins see this code when they approve you. If it ever changes, you’ve been re-approved on a new phone.</p></div>
+  <div class="card fcard"><button class="btn ghost danger" data-fleave>Leave group</button></div>`}
+function manageHtml(){const g=fx.group||{},admins=fx.members.filter(m=>m.role==='admin').length,act=fx.members.filter(m=>{const s=fx.stats[m._id];return s&&Date.now()-s.last<7*864e5}).length;
+  return fHead('Manage group','settings')+`<div class="card fcard"><div class="fh"><h3>Join requests</h3></div>${fx.reqs.length?fx.reqs.map(r=>`<div class="frow"><span><b>${esc(r.name)}</b><small>${esc(r.device==='iphone'?'iPhone':r.device==='android'?'Android':'Phone')} · security code <b data-sc="${esc(r._id)}">····</b></small></span>
+    <span class="facts"><button class="btn sm" data-fdecline="${esc(r._id)}">Decline</button><button class="btn sm pri" data-fapprove="${esc(r._id)}">Approve</button></span></div>`).join(''):'<p class="mute fsmall">No requests right now.</p>'}</div>
+  <div class="card fcard"><div class="fh"><h3>Members</h3><small>${act} of ${fx.members.length} active this week</small></div>${fx.members.map(m=>{const s=fx.stats[m._id]||{};return `<button class="frow fmem" data-fmem="${esc(m._id)}"><span class="fnm"><b>${esc(m._id===SS.uid?m.name+' (you)':m.name)}</b>${m.role==='admin'?'<em class="fadm">Admin</em>':''}${s.notif===false?'<em class="fwarn">Notifications off</em>':''}</span>
+    <small>${esc(s.device==='iphone'?'iPhone':s.device==='android'?'Android':'—')} · ${esc(s.ver||'—')} · ${esc(ago(s.last))}</small></button>`}).join('')}</div>
+  <div class="card fcard"><h3>Invite code</h3><p class="fcodebig">${esc(g.invite||'—')}</p><p class="mute fsmall">Share this with friends. They still need your approval to join.</p>
+    <div class="tacts"><button class="btn" data-fcopy="${esc(g.invite||'')}">Copy code</button><button class="btn ghost" data-freset>Reset invite code</button></div></div>
+  ${SS.rec?`<div class="card fcard"><h3>Recovery code</h3><p class="mute fsmall">Restores you as admin on a new phone. Keep it somewhere safe, outside this phone.</p><button class="btn" data-fshowrec>Show recovery code</button></div>`:''}
+  <p class="mute fsmall">${admins} admin${admins===1?'':'s'} · group key version ${esc(g.keyVer||1)}</p>`}
+function memberSheet(m){const s=fx.stats[m._id]||{},me=m._id===SS.uid,admins=fx.members.filter(x=>x.role==='admin').length;
+  shOpen(`<h3>${esc(m.name)}</h3><div><div class="imrow"><span>Role</span><b>${m.role==='admin'?'Admin':'Member'}</b></div><div class="imrow"><span>Phone</span><b>${esc(s.device==='iphone'?'iPhone':s.device==='android'?'Android':'—')}</b></div>
+    <div class="imrow"><span>App version</span><b>${esc(s.ver||'—')}</b></div><div class="imrow"><span>Last active</span><b>${esc(ago(s.last))}</b></div><div class="imrow"><span>Joined</span><b>${esc(m.joined?fmtD(ymd(new Date(m.joined)),{day:'numeric',month:'short',year:'numeric'}):'—')}</b></div>
+    <div class="imrow"><span>Security code</span><b data-sc="${esc(m._id)}">····</b></div></div>
+    ${me?'':`${m.role==='admin'?`<button class="btn" data-frole="${esc(m._id)}" data-to="member">Remove admin</button>`:`<button class="btn" data-frole="${esc(m._id)}" data-to="admin">Make admin</button>`}
+    <button class="btn danger" data-fremove="${esc(m._id)}">Remove from group</button>`}${me&&admins<2?'<p class="mute fsmall">You’re the only admin. Make someone else admin before you leave.</p>':''}<button class="btn" data-shclose>Close</button>`);fillCodes()}
+function fErr(e){const m=e&&e.message;return m==='offline'?'You’re offline. Try again when you have signal.':m==='badcode'?'That code isn’t valid. Check it with the person who invited you.':m==='group-exists'?'A group already exists. Ask its admin for an invite code.':
+  m==='badrec'?'That recovery code isn’t right.':m==='denied'?'You don’t have permission to do that.':m==='nocrypto'?'This phone’s browser can’t do encryption.':m&&m.startsWith('nopush')?'Notifications aren’t available here.':m==='perm'?'Notifications were blocked. You can allow them in Settings.':'Something went wrong. Try again.'}
+async function fAct(label,fn){if(fBusy)return;fBusy=label;if(view==='friends')renderFriends();try{await fn()}catch(e){fBusy='';fx.err='';const el=$('#fErr')||$('#shErr');toast(fErr(e));if(el)el.textContent=fErr(e);if(view==='friends'&&!el)renderFriends();return false}fBusy='';if(view==='friends')renderFriends();return true}
+function fTick(){clearInterval(fTimer);fTimer=setInterval(async()=>{if(view!=='friends'||document.hidden)return;
+  if(fView==='chat'&&SS.gid){try{if(await socFetchMsgs()){const cl=$('#chatList');if(cl){cl.innerHTML=chatList();cl.scrollTop=cl.scrollHeight}SS.seen=Date.now();ssave()}}catch(e){}}
+  else if(Date.now()-(fTick.last||0)>(SS.pending?15e3:60e3)){fTick.last=Date.now();socRefresh(true)}},5000)}
+document.addEventListener('submit',async ev=>{const f=ev.target;
+  if(f.id==='fJoin'){ev.preventDefault();const c=$('#fCode').value;if(!normInvite(c)){$('#fErr').textContent='Enter the invite code, like GT-7KQ2-M9XA.';return}
+    if(await fAct('join',()=>socJoin(c)))socRefresh()}
+  if(f.id==='fSend'){ev.preventDefault();const i=$('#chatIn'),t=i.value.trim();if(!t||fBusy)return;i.value='';
+    try{await socSend({t:'msg',x:t.slice(0,1000)});notify('msg');await socFetchMsgs();const cl=$('#chatList');if(cl){cl.innerHTML=chatList();cl.scrollTop=cl.scrollHeight}}catch(e){i.value=t;toast(fErr(e))}}
+  if(f.id==='fCreate'){ev.preventDefault();const n=$('#fgName').value.trim();if(!n){$('#shErr').textContent='Give your group a name.';return}
+    let rc='';const ok=await fAct('create',async()=>{rc=await socCreate(n.slice(0,60))});if(ok){showRec(rc,true);socRefresh()}}
+  if(f.id==='fRec'){ev.preventDefault();const c=$('#fRecIn').value;if(c.replace(/[^A-Za-z0-9]/g,'').length<24){$('#shErr').textContent='Enter all 24 characters of the recovery code.';return}
+    if(await fAct('rec',()=>socRecover(c))){shClose();toast('You’re back as admin');socRefresh()}}});
+function showRec(rc,first){shOpen(`<h3>${first?'Save your recovery code':'Recovery code'}</h3><p class="mute">If you lose this phone, this code makes you admin again on a new one. Write it down or save it in a password manager. Anyone with it can take over the group, so keep it private.</p>
+  <p class="fcodebig frec">${esc(fmtCode(rc))}</p><button class="btn" data-fcopy="${esc(fmtCode(rc))}">Copy</button><button class="btn pri" data-shclose>${first?'I’ve saved it':'Done'}</button>`)}
+document.addEventListener('change',ev=>{const t=ev.target,k=t.dataset&&t.dataset.ftog;if(!k)return;
+  if(['s','l','p'].includes(k)){SS.share=Object.assign({s:true,l:true,p:true},SS.share||{},{[k]:t.checked});ssave();weekUpload(true).catch(()=>{})}
+  else{SS.notif=Object.assign({chat:true,pb:true,weekly:true},SS.notif||{},{[k]:t.checked});ssave();pushSave().catch(()=>toast('Couldn’t save that. Try again.'))}});
+document.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b||!b.closest('#v-friends,#sh'))return;const d=b.dataset;
+  if(d.fv){fView=d.fv;renderFriends();window.scrollTo(0,0);if(d.fv==='manage'||d.fv==='home')socRefresh(true)}
+  else if(d.fcreate!==undefined)shOpen(`<h3>Create a group</h3><p class="mute">You’ll be its admin. Only people you approve can join.</p><form id="fCreate" class="fform"><label class="lbl" for="fgName">Group name</label><input class="f" id="fgName" maxlength="60" placeholder="Gym crew" value="Gym crew">
+    <p class="imerr" id="shErr" role="alert"></p><button class="btn pri">Create group</button></form><button class="btn" data-shclose>Cancel</button>`);
+  else if(d.frec!==undefined)shOpen(`<h3>Restore admin</h3><p class="mute">Enter the recovery code you saved when you created the group.</p><form id="fRec" class="fform"><input class="f" id="fRecIn" autocomplete="off" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" aria-label="Recovery code">
+    <p class="imerr" id="shErr" role="alert"></p><button class="btn pri">Restore</button></form><button class="btn" data-shclose>Cancel</button>`);
+  else if(d.fcheck!==undefined){await socRefresh();if(SS.pending)toast('Still waiting for approval')}
+  else if(d.fcancel!==undefined){await socCancel();renderFriends()}
+  else if(d.fpush!==undefined){if(await fAct('push',pushOn))toast('Notifications on')}
+  else if(d.fpushoff!==undefined){await fAct('push',pushOff)}
+  else if(d.fapprove){const r=fx.reqs.find(x=>x._id===d.fapprove);if(r&&await fAct('approve',()=>socApprove(r))){toast(`${r.name} is in`);socRefresh(true)}}
+  else if(d.fdecline){const r=fx.reqs.find(x=>x._id===d.fdecline);if(r&&await fAct('decline',()=>socDecline(r))){fx.reqs=fx.reqs.filter(x=>x!==r);renderFriends()}}
+  else if(d.fmem){const m=fx.members.find(x=>x._id===d.fmem);if(m)memberSheet(m)}
+  else if(d.frole){const m=fx.members.find(x=>x._id===d.frole);if(m&&await fAct('role',()=>socSetRole(m,d.to))){shClose();toast(d.to==='admin'?`${m.name} is now an admin`:`${m.name} is no longer an admin`);socRefresh(true)}}
+  else if(d.fremove){const m=fx.members.find(x=>x._id===d.fremove);if(!m)return;if(!b.dataset.armed){b.dataset.armed=1;b.textContent=`Tap again to remove ${m.name}`;return}
+    if(await fAct('remove',()=>socRemove(m))){shClose();toast(`${m.name} was removed. Everyone left has a new key.`);socRefresh(true)}}
+  else if(d.fleave!==undefined){const admins=fx.members.filter(x=>x.role==='admin').length;if(SS.role==='admin'&&admins<2&&fx.members.length>1){toast('Make someone else admin first');return}
+    if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Tap again to leave';return}if(await fAct('leave',socLeave))toast('You left the group')}
+  else if(d.freset!==undefined){if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Tap again to reset';return}if(await fAct('reset',socResetInvite))toast('New invite code ready. The old one no longer works.')}
+  else if(d.fcopy!==undefined){const t=d.fcopy;try{await navigator.clipboard.writeText(t);toast('Copied')}catch(e){toast(t)}}
+  else if(d.fshowrec!==undefined&&SS.rec)showRec(SS.rec.code,false)});
+/* Test hook: only present when local test servers are configured (never in normal use). */
+if(LS.get('gt-dev'))window.__gt={socRefresh,socFetchMsgs,socSend,socAfterWorkout,renderFriends,fbAuth,curV,today,get SS(){return SS},get fx(){return fx},get D(){return D},set fView(v){fView=v}};
+
+/* SOCIAL-JS-END */
 /* ---------- DATA ---------- */
 mode='local';D.w=LS.get('gt-w')||[];D.r=LS.get('gt-r')||[];
 route();showName();if(!getName())nameOpen(true);restSync();hcRefresh();$('#hdate').textContent=new Date().toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});

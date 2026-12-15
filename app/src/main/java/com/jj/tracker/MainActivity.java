@@ -19,12 +19,36 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import com.google.firebase.messaging.FirebaseMessaging;
+
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.Iterator;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
 public class MainActivity extends Activity {
     private static final String HOME = "file:///android_asset/index.html";
     private WebView web;
     private HealthBridge health;
     private static final int FILE_CODE = 4711;
     private ValueCallback<Uri[]> fileCb;
+    private static final ExecutorService NET = Executors.newFixedThreadPool(3);
+
+    /** The only servers the Friends tab may talk to: the group database, sign-in, and the notification Worker. */
+    static boolean allowedHost(String host) {
+        if (host == null) return false;
+        return host.equals("firestore.googleapis.com")
+                || host.equals("identitytoolkit.googleapis.com")
+                || host.equals("securetoken.googleapis.com")
+                || (host.startsWith("gym-tracker-push.") && host.endsWith(".workers.dev"));
+    }
 
     @Override
     protected void onCreate(Bundle state) {
@@ -77,7 +101,8 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(health, "JJH");
 
         setContentView(web);
-        web.loadUrl(HOME);
+        String route = getIntent() != null ? getIntent().getStringExtra("route") : null;
+        web.loadUrl("friends".equals(route) ? HOME + "#friends" : HOME);
     }
 
     /** Small helpers the page calls during the rest timer. */
@@ -137,6 +162,90 @@ public class MainActivity extends Activity {
             }
         }
 
+        /** Friends tab network requests, limited to the servers in allowedHost(). Answers via window.__jjNet. */
+        @JavascriptInterface
+        public void http(final String id, final String method, final String url, final String headersJson, final String body) {
+            NET.execute(new Runnable() {
+                @Override
+                public void run() {
+                    int status = 0;
+                    String text = "";
+                    HttpURLConnection c = null;
+                    try {
+                        URL u = new URL(url);
+                        String m = method == null ? "GET" : method.toUpperCase();
+                        if (!"https".equals(u.getProtocol()) || !allowedHost(u.getHost())) throw new Exception("blocked");
+                        if (!m.equals("GET") && !m.equals("POST") && !m.equals("DELETE")) throw new Exception("method");
+                        c = (HttpURLConnection) u.openConnection();
+                        c.setConnectTimeout(15000);
+                        c.setReadTimeout(20000);
+                        c.setRequestMethod(m);
+                        JSONObject h = new JSONObject(headersJson == null || headersJson.isEmpty() ? "{}" : headersJson);
+                        Iterator<String> it = h.keys();
+                        while (it.hasNext()) {
+                            String k = it.next();
+                            c.setRequestProperty(k, h.getString(k));
+                        }
+                        if (body != null && !body.isEmpty()) {
+                            byte[] b = body.getBytes(StandardCharsets.UTF_8);
+                            c.setDoOutput(true);
+                            c.setFixedLengthStreamingMode(b.length);
+                            try (OutputStream os = c.getOutputStream()) {
+                                os.write(b);
+                            }
+                        }
+                        status = c.getResponseCode();
+                        InputStream is = status >= 400 ? c.getErrorStream() : c.getInputStream();
+                        if (is != null) {
+                            ByteArrayOutputStream out = new ByteArrayOutputStream();
+                            byte[] buf = new byte[8192];
+                            int n;
+                            while ((n = is.read(buf)) > 0) out.write(buf, 0, n);
+                            is.close();
+                            text = out.toString("UTF-8");
+                        }
+                    } catch (Exception e) {
+                        status = 0;
+                        text = "";
+                    } finally {
+                        if (c != null) c.disconnect();
+                    }
+                    final String js = "window.__jjNet&&window.__jjNet(" + JSONObject.quote(id) + "," + status + "," + JSONObject.quote(text) + ")";
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (web != null) web.evaluateJavascript(js, null);
+                        }
+                    });
+                }
+            });
+        }
+
+        /** The phone's notification address for Friends. Returns the saved one now and sends a fresh one via window.__jjPushTok. */
+        @JavascriptInterface
+        public String pushToken() {
+            final android.content.SharedPreferences p = getSharedPreferences("gt", MODE_PRIVATE);
+            try {
+                FirebaseMessaging.getInstance().getToken().addOnCompleteListener(task -> {
+                    if (!task.isSuccessful() || task.getResult() == null) return;
+                    final String tok = task.getResult();
+                    p.edit().putString("fcm", tok).apply();
+                    runOnUiThread(() -> {
+                        if (web != null) web.evaluateJavascript("window.__jjPushTok&&window.__jjPushTok(" + JSONObject.quote(tok) + ")", null);
+                    });
+                });
+            } catch (Exception ignored) {
+            }
+            return p.getString("fcm", "");
+        }
+
+        /** Asks for notification permission (Android 13+) when Friends notifications are turned on. */
+        @JavascriptInterface
+        public void notifAsk() {
+            askedNotifications = false;
+            askForNotifications();
+        }
+
         @JavascriptInterface
         public void keepAwake(final boolean on) {
             // Keeps the screen on while a rest timer is counting down.
@@ -169,6 +278,16 @@ public class MainActivity extends Activity {
     private boolean isNight() {
         return (getResources().getConfiguration().uiMode
                 & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        // Tapped a Friends notification while the app was open: go to the Friends tab.
+        if (web != null && intent != null && "friends".equals(intent.getStringExtra("route"))) {
+            web.evaluateJavascript("location.hash='friends'", null);
+        }
     }
 
     @Override
