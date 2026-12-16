@@ -461,6 +461,13 @@ main.wrap.chatmode{padding-bottom:0}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .s-on{background:#173d29;color:#6fdc9a}:root:not([data-theme=light]) .s-over{background:#4a3210;color:#ffc266}:root:not([data-theme=light]) .s-under{background:#1c2b4d;color:#9db8ff}:root:not([data-theme=light]) .fwarnbox{color:#ffc266}}
 :root[data-theme=dark] .s-on{background:#173d29;color:#6fdc9a}:root[data-theme=dark] .s-over{background:#4a3210;color:#ffc266}:root[data-theme=dark] .s-under{background:#1c2b4d;color:#9db8ff}:root[data-theme=dark] .fwarnbox{color:#ffc266}
 
+.fimpbtn{width:100%;margin:6px 0 4px}
+.fcols{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}
+.fcols span{font-size:13px;font-weight:600;padding:4px 10px;border-radius:9px}
+.fcols .on{background:#d9f2e4;color:#1f7a4d}.fcols .off{background:var(--field);color:var(--mute)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .fcols .on{background:#173d29;color:#6fdc9a}}
+:root[data-theme=dark] .fcols .on{background:#173d29;color:#6fdc9a}
+
 /* FOOD-CSS-END */
 </style>
 <div id="sh" hidden><div class="sheet" role="dialog" aria-modal="true" id="shIn"></div></div>
@@ -1686,6 +1693,7 @@ function dayHtml(){const d=fDate,t=dayTot(d),ents=dayEntries(d),y=addDays(d,-1),
     <div class="fmf"><button class="lnkb" data-foadd="${m}">+ Add</button>${!es.length&&ye.length?`<button class="lnkb" data-focopy="${m}">Copy ${esc(fDayLabel(y).toLowerCase()==='yesterday'?'yesterday’s':'previous day’s')} ${n.toLowerCase()}</button>`:''}</div></div>`}).join('')}
   <div class="flinks"><button class="btn sm" data-fdv="recipes">Recipes</button><button class="btn sm" data-fdv="foods">My foods</button><button class="btn sm" data-fdv="cal">Calendar</button></div>
   <div class="fbar"><button class="btn pri" data-foscan>Scan barcode</button><button class="btn" data-foadd="">Search or add</button></div>
+  <button class="btn ghost fimpbtn" data-foimp>Import from another app</button>
   <p class="mute fsmall fcen">Your food diary stays on this phone and isn’t shared with Friends.</p>`}
 
 /* ----- adding food ----- */
@@ -1912,6 +1920,62 @@ function foodCard(){const recent=[...Array(14)].some((_,i)=>dayEntries(addDays(t
   return `<button class="card ffc" data-fogo><div class="fh"><h3>Today’s food</h3><small>${fmtK(t.k)} / ${fmtK(FT.k)} kcal</small></div><div class="mbb"><i class="k" style="width:${Math.min(100,t.k/FT.k*100)}%"></i></div>
   <p class="mute fsmall">Protein ${kc(t.p)} / ${kc(FT.p)}g · ${FT.k-t.k>=0?fmtK(FT.k-t.k)+' kcal left':fmtK(t.k-FT.k)+' kcal over'}</p></button>`}
 
+/* ----- importing food diaries from other apps ----- */
+/* Add another app here: its name, how to export, and which file to choose. The columns are found automatically. */
+const FOOD_IMPORTERS=[{id:'cronometer',name:'Cronometer',how:'On the Cronometer website (not the phone app): Profile → gear icon by Account Information → Export Data → pick your dates → <b>Export Servings</b>.',file:'servings.csv'}];
+let fimp=null;
+function fimpPick(){shOpen(`<h3>Import food from</h3><p class="mute">Bring in your past food diary. It stays on this phone.</p>
+  <div>${FOOD_IMPORTERS.map(a=>`<button class="frw" data-fimpapp="${a.id}"><span><b>${esc(a.name)}</b><small>Uses its ${esc(a.file)} export</small></span><span class="fadd">›</span></button>`).join('')}</div>
+  <p class="mute fsmall">More apps can be added later.</p><button class="btn" data-shclose>Cancel</button>`)}
+function fimpRender(){const a=FOOD_IMPORTERS.find(x=>x.id===fimp.app),st=fimp.step;let h='';
+  if(st==='pick')h=`<h3>Import from ${esc(a.name)}</h3><p class="mute">${a.how} Save the file, then choose it here.</p><p class="imerr" role="alert">${esc(fimp.err||'')}</p>
+    <label class="btn pri" style="display:grid;place-items:center">Choose file<input type="file" id="fimpFile" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden></label><button class="btn" data-foimp>Back</button>`;
+  else if(st==='preview'){const P=fimpPlan(),c=fimp.cols,lab={date:'Date',meal:'Meal',name:'Food',amount:'Amount',k:'Calories',p:'Protein',c:'Carbs',f:'Fat'};
+    h=`<h3>Ready to import</h3><div><div class="imrow"><span>Days</span><b>${P.days}</b></div><div class="imrow"><span>Foods logged</span><b>${P.n.toLocaleString('en-GB')}</b></div>
+    <div class="imrow"><span>Dates</span><b>${esc(fmtD(P.from,{day:'numeric',month:'short',year:'numeric'}))} – ${esc(fmtD(P.to,{day:'numeric',month:'short',year:'numeric'}))}</b></div>
+    ${P.skip?`<div class="imrow"><span>Days already in the app</span><b>${P.skip} skipped</b></div>`:''}</div>
+    <p class="flh">Columns found</p><div class="fcols">${Object.keys(lab).map(k=>`<span class="${c[k]!=null?'on':'off'}">${c[k]!=null?'✓':'–'} ${lab[k]}</span>`).join('')}</div>
+    ${c.meal==null?'<p class="mute fsmall">No meal column, so foods are placed by time of day, or in Snacks.</p>':''}${c.k==null&&c.kj!=null?'<p class="mute fsmall">Calories worked out from kJ.</p>':''}
+    ${fimp.bad?`<p class="mute fsmall">${fimp.bad} row${fimp.bad===1?'':'s'} without a readable date or calories were left out.</p>`:''}
+    <label class="ftog"><span><b>Save regular foods to My foods</b><small>Foods you logged 3 or more times, with amounts in grams, so you can add them again quickly.</small></span><input type="checkbox" id="fimpSave" checked></label>
+    ${P.n?`<button class="btn pri" data-fimpgo>Import ${P.days} day${P.days===1?'':'s'}</button>`:'<p>Everything in this file is already in the app.</p>'}<button class="btn" data-shclose>Cancel</button>`}
+  else if(st==='done')h=`<h3>Imported ${fimp.days} day${fimp.days===1?'':'s'}</h3><p class="mute">${fimp.n.toLocaleString('en-GB')} foods added${fimp.saved?`, and ${fimp.saved} saved to My foods`:''}. Your calendar and weekly averages now include them.</p><button class="btn pri" data-fimpcal>See the calendar</button><button class="btn" data-shclose>Done</button>`;
+  shOpen(h)}
+/* Finds the columns it needs by name, whatever order they're in. Required: a date, a food name and calories (or kJ). */
+function fimpCols(head){const h=head.map(x=>key(x).replace(/\s+/g,' ').trim()),find=(...res)=>{for(const re of res){const i=h.findIndex(x=>re.test(x));if(i>=0)return i}return null};
+  return{date:find(/^(day|date)$/,/^date\b/,/\bdate\b/),time:find(/^time$/,/\btime\b/),meal:find(/^(group|meal)$/,/^(meal|group)\b/),name:find(/^food name$/,/^(food|item|description|name)$/,/food|description/),
+    amount:find(/^amount$/,/^(quantity|serving|servings|portion)$/,/amount|quantity|serving size/),
+    k:find(/^energy \(kcal\)$/,/^(calories|kcal|energy kcal)$/,/kcal|calorie/),kj:find(/^energy \(kj\)$/,/\bkj\b/),
+    p:find(/^protein \(g\)$/,/^protein\b/),c:find(/^carbs \(g\)$/,/^(total )?carbohydrates?\b/,/^carbs?\b(?!.*net)/),
+    f:find(/^fat \(g\)$/,/^(total )?fat\b/),fib:find(/^fib(er|re)\b/),sug:find(/^sugars?\b/),salt:find(/^salt\b/),na:find(/^sodium\b/)}}
+function fimpDate(v,order){const x=String(v||'').trim();let m=x.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return ymd(new Date(+m[1],+m[2]-1,+m[3]));
+  m=x.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/);if(m){const y=+m[3]<100?2000+ +m[3]:+m[3],a=+m[1],b=+m[2],[d,mo]=order==='mdy'?[b,a]:[a,b];if(mo<1||mo>12||d<1||d>31)return null;return ymd(new Date(y,mo-1,d))}
+  const t=Date.parse(x);return isFinite(t)?ymd(new Date(t)):null}
+function fimpMeal(g,t){const k=key(g||'');if(/breakfast|morning/.test(k))return'b';if(/lunch/.test(k))return'l';if(/dinner|supper|tea\b|evening/.test(k))return'd';if(/snack/.test(k))return's';
+  const m=String(t||'').match(/(\d{1,2})[:.](\d{2})\s*(am|pm)?/i);if(m){let hr=+m[1];if(m[3]&&/pm/i.test(m[3])&&hr<12)hr+=12;if(m[3]&&/am/i.test(m[3])&&hr===12)hr=0;return hr<11?'b':hr<15?'l':hr<17?'s':hr<21?'d':'s'}return's'}
+function fimpParse(text){const h0=text.replace(/^﻿/,'').split(/\r?\n/)[0]||'',sep=(h0.match(/\t/g)||[]).length>(h0.match(/,/g)||[]).length?'\t':(h0.match(/;/g)||[]).length>(h0.match(/,/g)||[]).length?';':',';
+  const rows=csvRows(text,sep);if(rows.length<2)return{err:'That file is empty.'};const c=fimpCols(rows[0]);
+  if(c.date==null||c.name==null||(c.k==null&&c.kj==null))return{err:'Couldn’t find the date, food name and calories columns. In Cronometer, use Export Servings.'};
+  const body=rows.slice(1);let order='dmy';for(const r of body){const m=String(r[c.date]||'').match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-]/);if(m){if(+m[2]>12){order='mdy';break}if(+m[1]>12){order='dmy';break}}}
+  const nv=(r,i)=>{if(i==null)return null;const v=parseFloat(String(r[i]||'').replace(/[^\d.,\-]/g,'').replace(',','.'));return isFinite(v)?v:null};
+  const out=[];let bad=0;
+  for(const r of body){const d=fimpDate(r[c.date],order),name=String(r[c.name]||'').trim();let k=nv(r,c.k);if(k==null&&c.kj!=null){const j=nv(r,c.kj);if(j!=null)k=j/4.184}
+    if(!d||!name||k==null){if(r.some(x=>String(x).trim()))bad++;continue}
+    const amt=c.amount!=null?String(r[c.amount]||'').trim().replace(/\.00\b/g,'').slice(0,40):'',gm=amt.match(/([\d.]+)\s*g\b/i),na=nv(r,c.na);
+    out.push({date:d,meal:fimpMeal(c.meal!=null?r[c.meal]:'',c.time!=null?r[c.time]:''),name:name.slice(0,80),label:amt,g:gm?+gm[1]:null,
+      k:r1(k),p:r1(nv(r,c.p)||0),c:r1(nv(r,c.c)||0),f:r1(nv(r,c.f)||0),fib:nv(r,c.fib),sug:nv(r,c.sug),salt:c.salt!=null?nv(r,c.salt):na!=null?na*2.5/1000:null})}
+  if(!out.length)return{err:'No foods with calories were found in that file.'};return{rows:out,cols:c,bad}}
+function fimpPlan(){const byDay={};for(const r of fimp.rows)(byDay[r.date]=byDay[r.date]||[]).push(r);const all=Object.keys(byDay).sort(),fresh=all.filter(d=>!dayEntries(d).length);
+  return{byDay,fresh,days:fresh.length,n:fresh.reduce((a,d)=>a+byDay[d].length,0),skip:all.length-fresh.length,from:all[0],to:all[all.length-1]}}
+function fimpRun(){const P=fimpPlan(),save=$('#fimpSave')&&$('#fimpSave').checked,before=JSON.stringify(FDIARY);
+  for(const d of P.fresh)FDIARY[d]=P.byDay[d].map(r=>({id:uid('e'),meal:r.meal,name:r.name,brand:'',label:r.label||'Imported',k:r.k,p:r.p,c:r.c,f:r.f,src:fimp.app}));
+  try{localStorage.setItem('gt-fd',JSON.stringify(FDIARY))}catch(e){FDIARY=JSON.parse(before);toast('Not enough space on this phone to import everything. Try a shorter date range.');return}
+  let saved=0;if(save){const groups={};for(const d of P.fresh)for(const r of P.byDay[d])if(r.g>0)(groups[key(r.name)]=groups[key(r.name)]||[]).push(r);
+    for(const k in groups){const g=groups[k];if(g.length<3||FOODS.some(f=>key(f.name)===k))continue;const per=x=>g.reduce((a,r)=>a+(r[x]||0)*100/r.g,0)/g.length,perN=x=>{const v=g.filter(r=>r[x]!=null);return v.length?v.reduce((a,r)=>a+r[x]*100/r.g,0)/v.length:undefined};
+      const avgG=g.reduce((a,r)=>a+r.g,0)/g.length;FOODS.push({id:uid('fd'),name:g[0].name,brand:'',code:'',src:'me',n:{k:per('k'),p:per('p'),c:per('c'),f:per('f'),fib:perN('fib'),sug:perN('sug'),salt:perN('salt')},serv:Math.round(avgG),servName:'serving',used:g.length,last:0});saved++}
+    if(saved)foodsSave()}
+  Object.assign(fimp,{step:'done',days:P.days,n:P.n,saved});fimpRender();if(view==='log')renderLog()}
+
 /* ----- events ----- */
 document.addEventListener('click',async ev=>{const b=ev.target.closest('button,[data-focal]');if(!b||!b.closest('#v-log,#sh,#v-progress'))return;const d=b.dataset;
   if(d.lmode){LS.set('gt-logmode',d.lmode);if(d.lmode==='food'){fdv='day';fDate=today()}renderLog();window.scrollTo(0,0)}
@@ -1943,6 +2007,10 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('button,[
   else if(d.forement!==undefined){const id=(amt&&amt.entry&&amt.entry.id)||d.id,dt=(amt&&amt.entry&&amt.entry.date)||fDate;FDIARY[dt]=(FDIARY[dt]||[]).filter(x=>x.id!==id);if(!FDIARY[dt].length)delete FDIARY[dt];fdSave();amt=null;shClose();toast('Removed');renderLog()}
   else if(d.focopy){const y=addDays(fDate,-1),es=dayEntries(y).filter(e=>e.meal===d.focopy);const list=FDIARY[fDate]||(FDIARY[fDate]=[]);for(const e of es)list.push(Object.assign({},e,{id:uid('e')}));fdSave();toast(`Copied ${es.length} item${es.length===1?'':'s'}`);renderLog()}
   else if(d.fotargets!==undefined)targetsSheet();
+  else if(d.foimp!==undefined)fimpPick();
+  else if(d.fimpapp){fimp={app:d.fimpapp,step:'pick'};fimpRender()}
+  else if(d.fimpgo!==undefined)fimpRun();
+  else if(d.fimpcal!==undefined){shClose();fdv='cal';calMonth=(fimp&&fimp.rows?fimpPlan().to:today()).slice(0,7);fCalSel=null;fimp=null;renderLog();window.scrollTo(0,0)}
   else if(d.fosuggest!==undefined){const w=parseFloat(($('#sgW')||{}).value),g=($('#sgG')||{}).value;if(!(w>30&&w<300)){$('#shErr').textContent='Enter your bodyweight in kg.';return}
     const k=Math.round((w*33+(g==='lose'?-450:g==='gain'?250:0))/10)*10,p=Math.round(w*(g==='lose'?2.2:g==='gain'?1.8:2)),f=Math.round(w*0.8),c=Math.max(50,Math.round((k-p*4-f*9)/4));
     $('#tgK').value=k;$('#tgP').value=p;$('#tgC').value=c;$('#tgF').value=f;$('#shErr').textContent='';toast('Suggestion filled in. Adjust it if you like, then save.')}
@@ -1964,6 +2032,9 @@ document.addEventListener('input',ev=>{const t=ev.target;
   if(t.id==='foQ'&&fAdd){fAdd.q=t.value;fAdd.off=null;fAdd.err='';refreshAdd()}
   if(t.id==='foAmt'&&amt){const v=parseFloat(String(t.value).replace(',','.'));amt.val=v>0?v:0;amtRefresh()}});
 document.addEventListener('change',async ev=>{const t=ev.target;
+  if(t.id==='fimpFile'&&t.files&&t.files[0]&&fimp){const f=t.files[0];if(f.size>40e6){fimp.err='That file is too large.';fimpRender();return}
+    const fr=new FileReader();fr.onload=()=>{const r=fimpParse(String(fr.result||''));if(r.err){fimp.err=r.err;fimpRender();return}Object.assign(fimp,{rows:r.rows,cols:r.cols,bad:r.bad,step:'preview'});fimpRender()};
+    fr.onerror=()=>{fimp.err='That file couldn’t be read.';fimpRender()};fr.readAsText(f)}
   if(t.id==='nfPhoto'&&t.files&&t.files[0]){try{nf.photo=await shrinkPhoto(t.files[0]);$('#nfPhotoLbl').textContent='Photo added.'}catch(e){$('#nfPhotoLbl').textContent='That photo couldn’t be used.'}}});
 document.addEventListener('submit',ev=>{const f=ev.target;
   if(f.id==='foSearch'){ev.preventDefault();fAdd.q=$('#foQ').value;if(fAdd.q.trim().length>=2)runOffSearch();else refreshAdd()}
