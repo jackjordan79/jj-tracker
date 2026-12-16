@@ -415,6 +415,9 @@ main.wrap.chatmode{padding-bottom:0}
 @keyframes fptrspin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#fptr .fptri{animation:none!important}}
 
+.fboard .fsync{font-size:12px;color:var(--mute);font-weight:400}
+.fold{margin:10px 0 0;font-size:13px;color:var(--dn)}
+
 /* SOCIAL-CSS-END */
 /* FOOD-CSS-BEGIN */
 .lseg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--line);border-radius:12px;padding:3px;margin:0 0 16px}
@@ -582,9 +585,9 @@ let mode='loading',view='log',draft=LS.get('gt-draft'),rEdit=null,cal=null,calSe
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2400)}
 
 function saveDraft(){LS.set('gt-draft',draft)}
-async function put(k,o){const a=D[k],i=a.findIndex(x=>x.id===o.id);i<0?a.push(o):a[i]=o;render();
+async function put(k,o){const a=D[k],i=a.findIndex(x=>x.id===o.id);i<0?a.push(o):a[i]=o;render();if(window.socDirty)socDirty(k);
   if(cols[k]){try{await cols[k].doc(o.id).set(o)}catch(e){toast('Not saved — check your connection')}}else LS.set('gt-'+k,D[k])}
-async function del(k,id){D[k]=D[k].filter(x=>x.id!==id);render();
+async function del(k,id){D[k]=D[k].filter(x=>x.id!==id);render();if(window.socDirty)socDirty(k);
   if(cols[k]){try{await cols[k].doc(id).delete()}catch(e){toast('Not deleted — check your connection')}}else LS.set('gt-'+k,D[k])}
 
 /* history helpers */
@@ -1277,7 +1280,7 @@ async function impRun(){const P=impPlan(),rs=(imp.rts||[]).filter(r=>imp.rsel.ha
   if(P.out.length){const ok=await putMany('w',P.out);if(!ok)return}
   if(rs.length){const ok=await putMany('r',rs.map(r=>{const o={id:uid('r'),name:r.name,ex:r.ex.map(e=>({n:imp.map[e.src]||e.src,sets:e.sets,rg:e.rg}))};if(r.days.length)o.days=r.days;return o}));if(!ok)return}
   imp.n=P.out.length;imp.nr=rs.length;imp.step='done';impRender()}
-async function putMany(k,arr){const before=D[k].slice();D[k].push(...arr);
+async function putMany(k,arr){const before=D[k].slice();D[k].push(...arr);if(window.socDirty)setTimeout(()=>socDirty(k),0);
   if(cols[k]){render();let bad=0;for(const o of arr){try{await cols[k].doc(o.id).set(o)}catch(e){bad++}}if(bad)toast(`${bad} workouts weren’t saved — check your connection`);return true}
   try{localStorage.setItem('gt-'+k,JSON.stringify(D[k]))}catch(e){D[k]=before;toast('Not enough space on this phone to import everything');return false}render();return true}
 document.addEventListener('change',ev=>{const t=ev.target;
@@ -1491,7 +1494,7 @@ function mySummary(){const W=monday(today()),cur=weekData(W),prev=weekData(addDa
   let prog=null;if(sh.l){prog={};const from=addDays(W,-28),old={};
     for(const w of D.w.filter(w=>w.date>=from&&w.date<W))for(const e of w.ex||[])for(const s of e.s||[]){const v=e1(num(s.w),num(s.r));if(num(s.r)>0&&v>(old[key(e.n)]||0))old[key(e.n)]=v}
     for(const n in cur.lifts){const b=old[key(n)];if(b){const c=e1(cur.lifts[n][0],cur.lifts[n][1]);prog[n]=Math.round((c/b-1)*100)}}}
-  return{wk:W,cur:{s:sh.s?cur.s:null,lifts:sh.l?cur.lifts:null,pbs:sh.p?cur.pbs:null},prev:{s:sh.s?prev.s:null,lifts:sh.l?prev.lifts:null},prog,streak:sh.s?myStreak():null,rec:sh.w?myRecent():null,rts:sh.r?myRoutines():null}}
+  return{wk:W,cur:{s:sh.s?cur.s:null,lifts:sh.l?cur.lifts:null,pbs:sh.p?cur.pbs:null},prev:{s:sh.s?prev.s:null,lifts:sh.l?prev.lifts:null},prog,streak:sh.s?myStreak():null,rec:sh.w?myRecent():null,rts:sh.r?myRoutines():null,ver:String(appVer()||'')}}
 /* Your saved routines, so friends can look at them and copy them. */
 function myRoutines(){return D.r.slice(0,40).map(r=>({n:String(r.name||'').slice(0,60),ex:(r.ex||[]).filter(e=>String(e.n||'').trim()).map(e=>{const o={n:String(e.n).slice(0,60),s:Math.max(1,Math.min(20,num(e.sets)||3)),rg:Array.isArray(e.rg)?e.rg:DEF_RG};if(Array.isArray(e.pr)&&e.pr.length)o.pr=e.pr;return o})})).filter(r=>r.n.trim()&&r.ex.length)}
 function frRoutines(id){const w=fx.weeks[id];return w&&Array.isArray(w.rts)?w.rts.filter(r=>r&&r.n&&Array.isArray(r.ex)):[]}
@@ -1501,9 +1504,9 @@ function saveAsRoutine(name,who,ex){let n=String(name||'Workout').trim()||'Worko
   const o={id:uid('r'),name:n,ex:ex.map(e=>{const x={n:e.n,sets:e.s,rg:e.rg};if(e.pr)x.pr=e.pr.map(p=>[...p]);return x})};put('r',o);toast(`Saved to your routines as “${n}”`)}
 function exLine(e){return `${e.s} set${e.s===1?'':'s'} · ${e.pr?e.pr.map(rgTxt).join(', '):rgTxt(e.rg)} reps`}
 function frtsHtml(){const ms=fx.members.filter(m=>m._id!==SS.uid);
-  return fHead('Friends’ saved routines','home')+`<div class="card fcard">${ms.length?ms.map(m=>{const n=frRoutines(m._id).length;return `<button class="frecrow" data-fv="frts:${esc(m._id)}"><span><b>${esc(m.name)}</b><small>${n?`${n} routine${n===1?'':'s'}`:'Nothing shared yet'}</small></span><span class="frecgo" aria-hidden="true">›</span></button>`}).join(''):'<p class="mute">No one else is in the group yet.</p>'}</div><p class="mute fsmall">Friends need Gym Tracker 4.13 or later, with “Your routines” turned on in their Friends settings.</p>`}
+  return fHead('Friends’ saved routines','home')+`<div class="card fcard">${ms.length?ms.map(m=>{const n=frRoutines(m._id).length;return `<button class="frecrow" data-fv="frts:${esc(m._id)}"><span><b>${esc(m.name)}</b><small>${n?`${n} routine${n===1?'':'s'}`:oldApp(m._id)?'Needs to update Gym Tracker to share routines':noSync(m._id)?'Hasn’t synced yet':'Nothing shared yet'}</small></span><span class="frecgo" aria-hidden="true">›</span></button>`}).join(''):'<p class="mute">No one else is in the group yet.</p>'}</div><p class="mute fsmall">Friends need Gym Tracker 4.13 or later, with “Your routines” turned on in their Friends settings.</p>`}
 function frtsOne(id){const m=fx.members.find(x=>x._id===id),R=frRoutines(id);if(!m)return frtsHtml();
-  return fHead(`${m.name}’s routines`,'frts')+`<div class="card fcard">${R.length?R.map((r,i)=>`<button class="frecrow" data-frt="${esc(id)}.${i}"><span><b>${esc(r.n)}</b><small>${r.ex.length} exercise${r.ex.length===1?'':'s'} · ${esc(r.ex.slice(0,3).map(e=>e.n).join(', '))}${r.ex.length>3?'…':''}</small></span><span class="frecgo" aria-hidden="true">›</span></button>`).join(''):`<p class="mute">${esc(m.name)} hasn’t shared any routines yet.</p>`}</div>`}
+  return fHead(`${m.name}’s routines`,'frts')+`<div class="card fcard">${syncLine(id)?`<p class="mute fsmall" style="margin:0 0 6px">${esc(syncLine(id))}</p>`:''}${R.length?R.map((r,i)=>`<button class="frecrow" data-frt="${esc(id)}.${i}"><span><b>${esc(r.n)}</b><small>${r.ex.length} exercise${r.ex.length===1?'':'s'} · ${esc(r.ex.slice(0,3).map(e=>e.n).join(', '))}${r.ex.length>3?'…':''}</small></span><span class="frecgo" aria-hidden="true">›</span></button>`).join(''):`<p class="mute">${esc(m.name)} ${oldApp(id)?'needs to update Gym Tracker to share routines.':'hasn’t shared any routines yet.'}</p>`}</div>`}
 function frtSheet(id,i){const m=fx.members.find(x=>x._id===id),r=frRoutines(id)[i];if(!m||!r)return;
   shOpen(`<h3>${esc(r.n)}</h3><p class="mute" style="margin-top:2px">${esc(m.name)}’s routine · ${r.ex.length} exercise${r.ex.length===1?'':'s'}</p>
     <div class="frecex">${r.ex.map(e=>`<div><b>${esc(e.n)}</b><p class="mute">${esc(exLine(e))}</p></div>`).join('')}</div>
@@ -1520,15 +1523,15 @@ function recentAll(){const from=addDays(today(),-6),out=[];
 const recName=x=>x.n&&String(x.n).trim()?String(x.n).trim():'Workout';
 function recDay(d){const a=daysAgo(d);return a===0?'Today':a===1?'Yesterday':fmtD(d,{weekday:'long'})}
 function recentCard(){const R=recentAll();
-  return `<div class="card fcard frecent"><div class="fh"><h3>Recent sessions</h3><small>Last 7 days</small></div>${R.length?`<div>${R.map((x,i)=>`<button class="frecrow" data-frecs="${i}"><span><b>${esc(msgName(x.who))} · ${esc(recName(x))}</b><small>${esc(recDay(x.d))} · ${x.ex.length} exercise${x.ex.length===1?'':'s'}${x.m?` · ${x.m} min`:''}</small></span><span class="frecgo" aria-hidden="true">›</span></button>`).join('')}</div>`:'<p class="mute">No sessions in the last 7 days yet.</p>'}</div>`}
+  return `<div class="card fcard frecent"><div class="fh"><h3>Recent sessions</h3><small>Last 7 days</small></div>${R.length?`<div>${R.map((x,i)=>`<button class="frecrow" data-frecs="${i}"><span><b>${esc(msgName(x.who))} · ${esc(recName(x))}</b><small>${esc(recDay(x.d))} · ${x.ex.length} exercise${x.ex.length===1?'':'s'}${x.m?` · ${x.m} min`:''}</small></span><span class="frecgo" aria-hidden="true">›</span></button>`).join('')}</div>`:'<p class="mute">No sessions in the last 7 days yet.</p>'}${(()=>{const o=fx.members.filter(m=>m._id!==SS.uid&&oldApp(m._id)).map(m=>m.name);return o.length?`<p class="fold">${esc(o.join(', '))} ${o.length===1?'needs':'need'} to update Gym Tracker to share sessions.</p>`:''})()}</div>`}
 function recentSheet(i){const x=recentAll()[i];if(!x)return;const sets=x.ex.reduce((a,e)=>a+e[1].length,0);
   const st=s=>(s[2]?'Drop set: ':'')+(s[0]>0?`${kg(s[0])}kg × ${s[1]}`:`${s[1]} reps`);
   shOpen(`<h3>${esc(recName(x))}</h3><p class="mute" style="margin-top:2px">${esc(msgName(x.who))} · ${esc(fmtD(x.d,{weekday:'long',day:'numeric',month:'long'}))}${x.m?` · ${x.m} min`:''} · ${sets} set${sets===1?'':'s'}</p>
     <div class="frecex">${x.ex.map(e=>`<div><b>${esc(e[0])}</b><ol>${e[1].map(s=>`<li>${esc(st(s))}</li>`).join('')}</ol></div>`).join('')}</div>
     ${x.who!==SS.uid?`<button class="btn pri" data-frecsave="${i}">Save as a routine</button>`:''}<button class="btn" data-shclose>Close</button>`)}
-async function weekUpload(force){if(!SS.gid||!SS.ring)return;const s=mySummary(),h=JSON.stringify(s);if(!force&&h===SS.weekHash&&Date.now()-(SS.weekAt||0)<6*36e5)return;
+async function weekUpload(force){if(!SS.gid||!SS.ring)return;const s=mySummary(),h=JSON.stringify(s);if(!force&&h===SS.weekHash&&Date.now()-(SS.weekAt||0)<36e5)return;
   const v=curV(),e=await seal(await gk(v),s,'week|'+SS.gid+'|'+SS.uid);await fsCommit([{set:`groups/${SS.gid}/weeks/${SS.uid}`,data:{v,iv:e.iv,ct:e.ct},ts:['at']}]);
-  SS.weekHash=h;SS.weekAt=Date.now();ssave();fx.weeks[SS.uid]=s}
+  SS.weekHash=h;SS.weekAt=Date.now();ssave();fx.weeks[SS.uid]=s;(fx.weekAt=fx.weekAt||{})[SS.uid]=Date.now()}
 async function statUpload(){if(!SS.gid||Date.now()-(SS.lastStat||0)<10*6e4)return;
   await fsCommit([{set:`groups/${SS.gid}/stat/${SS.uid}`,data:{ver:String(appVer()||''),device:devType(),notif:!!SS.push},ts:['last']}]);SS.lastStat=Date.now();ssave()}
 
@@ -1567,7 +1570,7 @@ async function socLoad(){if(!SS.gid)return;let g,ms;
   const from=ms.find(m=>m._id===(me.wrap&&me.wrap.from));SS.keyWarn=!!(from&&me.wrap&&from.pub&&from.pub.x!==me.wrap.fpub.x);ssave();
   if(SS.push&&SS.push.type==='android'&&window.JJ&&JJ.pushToken){try{const t=JJ.pushToken();if(t&&t!==SS.push.token){SS.push.token=t;ssave();pushSave().catch(()=>{})}}catch(e){}}
   if(me.name!==myName())fsCommit([{set:`groups/${SS.gid}/members/${SS.uid}`,data:{name:myName()},mask:['name']}]).catch(()=>{});
-  const jobs=[socFetchMsgs(),fsList(`groups/${SS.gid}/weeks`).then(async ws=>{const out={};for(const w of ws){try{out[w._id]=await unseal(await gk(w.v),w.iv,w.ct,'week|'+SS.gid+'|'+w._id)}catch(e){}}fx.weeks=out})];
+  const jobs=[socFetchMsgs(),fsList(`groups/${SS.gid}/weeks`).then(async ws=>{const out={},at={};for(const w of ws){try{out[w._id]=await unseal(await gk(w.v),w.iv,w.ct,'week|'+SS.gid+'|'+w._id);if(w.at)at[w._id]=w.at}catch(e){}}fx.weeks=out;fx.weekAt=at})];
   if(SS.role==='admin')jobs.push(fsList(`groups/${SS.gid}/requests`).then(r=>{fx.reqs=r}),fsList(`groups/${SS.gid}/stat`).then(st=>{fx.stats={};for(const s of st)fx.stats[s._id]=s}));
   await Promise.all(jobs);
   /* Admins quietly re-share the current key with anyone who's missing it (after a removal or a recovery). */
@@ -1634,6 +1637,11 @@ function notes(){usedLines.clear();const W=monday(today()),L7=addDays(W,-7),me=m
     if(s.wk===W&&s.streak>=3)out.push({p:1,i:'flame',t:L('streak',{n,s:s.streak},sd)});
     if(wc&&wc.s===0&&new Date().getDay()>=4)out.push({p:1,i:'clock',t:L('idle',{n},sd)})}
   return out.sort((a,b)=>b.p-a.p).slice(0,5)}
+function agoShort(t){if(!t)return'';const m=Math.round((Date.now()-t)/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'}
+/* A friend whose summary has no "rec"/"rts" keys is on a version older than 4.13, which can't share sessions or routines. */
+const oldApp=id=>{const w=fx.weeks[id];return !!(w&&!('rec' in w))};
+const noSync=id=>!fx.weeks[id];
+function syncLine(id){if(noSync(id))return'Hasn’t synced yet';const t=(fx.weekAt||{})[id];return t?'Updated '+agoShort(t):''}
 function board(){const W=monday(today()),me=mySummary();
   const rows=fx.members.map(m=>{const mine=m._id===SS.uid,src=mine?me:fx.weeks[m._id],c=mine?me.cur:weekOf(src,W),pr=src&&src.wk===W&&src.prog?Object.values(src.prog):[];
     return{id:m._id,name:mine?'You':m.name,s:c&&c.s!=null?c.s:null,pbs:c&&c.pbs?c.pbs.length:0,prog:pr.length?Math.max(...pr):null,titles:[]}})
@@ -1680,7 +1688,7 @@ function friendsHtml(){const err=fx.err?`<p class="ferr" role="alert">${esc(fx.e
   return `<div class="sec-h"><h2>${esc(SS.gname||'Friends')}</h2><button class="btn sm" data-fv="settings" aria-label="Group settings">Settings</button></div>${voice()==='gremlin'?'<p class="fvoice">Gremlin mode</p>':''}${err}
   ${SS.keyWarn?`<p class="ferr">Your group key came from someone whose security code has changed. Ask an admin to check.</p>`:''}
   ${SS.role==='admin'&&fx.reqs.length?`<button class="card freq" data-fv="manage"><b>${fx.reqs.length} ${fx.reqs.length===1?'person wants':'people want'} to join</b><span>Review</span></button>`:''}
-  <div class="card fcard"><div class="fh"><h3>This week</h3><small>Mon–Sun</small></div><ol class="fboard">${b.map((r,i)=>`<li class="${r.id===SS.uid?'me':''}"><span class="fbn"><span>${i+1} · ${esc(r.name)}</span>${r.titles.length?`<small>${esc(r.titles.join(' · '))}</small>`:''}</span><span class="fbs">${r.s==null?'–':r.s+' session'+(r.s===1?'':'s')}${r.id!==SS.uid?`<button class="fgoose" data-fgoose="${esc(r.id)}" aria-label="${esc(L('gooseBtn'))} ${esc(r.name)}">${esc(L('gooseBtn'))}</button>`:''}</span></li>`).join('')}</ol>${b.length>1?`<p class="mute fsmall">${esc(L('gooseLeft',{k:goosesLeft()}))}</p>`:''}</div>
+  <div class="card fcard"><div class="fh"><h3>This week</h3><small>Mon–Sun</small></div><ol class="fboard">${b.map((r,i)=>`<li class="${r.id===SS.uid?'me':''}"><span class="fbn"><span>${i+1} · ${esc(r.name)}</span>${r.titles.length?`<small>${esc(r.titles.join(' · '))}</small>`:''}${r.id!==SS.uid&&syncLine(r.id)?`<small class="fsync">${esc(syncLine(r.id))}${oldApp(r.id)?' · needs app update':''}</small>`:''}</span><span class="fbs">${r.s==null?'–':r.s+' session'+(r.s===1?'':'s')}${r.id!==SS.uid?`<button class="fgoose" data-fgoose="${esc(r.id)}" aria-label="${esc(L('gooseBtn'))} ${esc(r.name)}">${esc(L('gooseBtn'))}</button>`:''}</span></li>`).join('')}</ol>${b.length>1?`<p class="mute fsmall">${esc(L('gooseLeft',{k:goosesLeft()}))}</p>`:''}</div>
   ${ns.length?`<div class="card fcard fnotes">${ns.map(n=>`<p>${icon(n.i,n.i)}<span>${esc(n.t)}</span></p>`).join('')}</div>`:`<div class="card fcard"><p class="mute">${esc(L('noNotes'))}</p></div>`}
   ${recentCard()}
   <button class="card fchat" data-fv="frts"><div class="fh"><h3>Friends’ saved routines</h3><span class="frecgo" aria-hidden="true">›</span></div><p class="mute">${(()=>{const ms=fx.members.filter(m=>m._id!==SS.uid&&frRoutines(m._id).length);return ms.length?esc(ms.map(m=>`${m.name} (${frRoutines(m._id).length})`).join(' · ')):'Look at friends’ routines and save them as your own'})()}</p></button>
@@ -1786,18 +1794,26 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('button')
     if(await fAct('goose',()=>socGoose(m))){toast(L('gooseToast',{t:m.name}));socFetchMsgs().then(()=>{if(view==='friends')renderFriends()}).catch(()=>{})}}
   else if(d.fvoice){if(d.fvoice===voice())return;if(await fAct('voice',()=>socSetVoice(d.fvoice)))toast(d.fvoice==='gremlin'?'Gremlin mode on. Brace yourselves.':'Back to normal')}});
 /* Test hook: only present when local test servers are configured (never in normal use). */
-if(LS.get('gt-dev'))window.__gt={socRefresh,socFetchMsgs,fBadgeCheck,socSend,socAfterWorkout,renderFriends,fbAuth,curV,today,get SS(){return SS},get fx(){return fx},get D(){return D},set fView(v){fView=v},goosesLeft,socGoose,notes,board};
-/* Keep the Friends tab badge up to date while you're elsewhere in the app: a light check for new messages
-   (and join requests for admins) on opening, on coming back to the app, and every 90 seconds while it's open. */
-let fBadgeBusy=false,fBadgeLast=0;
-async function fBadgeCheck(force){if(!SOC||!SS.gid||SS.pending||fLoading||fBadgeBusy||document.hidden)return;if(!force&&Date.now()-fBadgeLast<20e3)return;
+if(LS.get('gt-dev'))window.__gt={socRefresh,socFetchMsgs,fBadgeCheck,weekUpload,socDirty,get fSyncLast(){return fSyncLast},socSend,socAfterWorkout,renderFriends,fbAuth,curV,today,get SS(){return SS},get fx(){return fx},get D(){return D},set fView(v){fView=v},goosesLeft,socGoose,notes,board};
+/* Background sync, wherever you are in the app:
+   - full sync (send your summary if it changed, fetch friends' stats, sessions, routines and messages) when the app opens,
+     when you come back to it, and every 5 minutes while it's open;
+   - a light check for new messages (for the badge) every 90 seconds in between. */
+let fBadgeBusy=false,fBadgeLast=0,fSyncLast=0;
+async function fBadgeCheck(force){if(!SOC||!SS.gid||SS.pending||fLoading||fBadgeBusy||document.hidden)return;
+  if(force||Date.now()-fSyncLast>5*6e4){fSyncLast=Date.now();fBadgeLast=Date.now();await socRefresh(true);return}
+  if(Date.now()-fBadgeLast<20e3)return;
   fBadgeBusy=true;fBadgeLast=Date.now();
   try{const jobs=[socFetchMsgs()];if(SS.role==='admin')jobs.push(fsList(`groups/${SS.gid}/requests`).then(r=>{fx.reqs=r}));await Promise.all(jobs);
     if(view==='friends'&&fView==='chat'){SS.seen=Date.now();ssave()}}catch(e){}
   fBadgeBusy=false;updBadge()}
 setTimeout(()=>fBadgeCheck(true),2500);
 setInterval(()=>{if(view!=='friends')fBadgeCheck()},90e3);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)fBadgeCheck()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-fSyncLast>60e3)fBadgeCheck(true)});
+/* Send your summary as soon as a workout or routine is saved, edited or deleted (batched over a couple of seconds). */
+let fDirtyT=null;
+function socDirty(k){if(!SOC||!SS.gid||!SS.ring||(k!=='w'&&k!=='r'))return;clearTimeout(fDirtyT);fDirtyT=setTimeout(()=>{weekUpload(true).catch(()=>{})},2000)}
+window.socDirty=socDirty;
 /* Pull down at the top of the Friends tab to refresh everyone's stats, sessions and routines.
    Also refreshes when you switch to the Friends tab. */
 let ptr=null,ptrBusy=false;
