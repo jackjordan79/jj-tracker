@@ -201,6 +201,10 @@ td.r,th.r{text-align:right;white-space:nowrap}
   <section id="v-progress" hidden></section>
 
 <style>
+.rper{margin:-2px 0 12px}.rper .lk{border:0;background:none;color:var(--acc);font:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:4px 0;min-height:30px}
+.rprs{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin:0 0 6px}
+.rprs label{display:grid;gap:3px;font-size:12px;color:var(--mute);font-weight:600}.rprs input.f{text-align:center;padding:0 4px;min-height:40px}
+.ovl.per{background:var(--soft)}
 .rrow{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 64px 76px 36px;gap:8px;align-items:center;margin-bottom:8px}
 .rrow.hd{font-size:13px;color:var(--mute);margin-bottom:4px}
 </style>
@@ -303,7 +307,7 @@ td.r,th.r{text-align:right;white-space:nowrap}
 textarea.f{height:auto;min-height:110px;padding:10px 12px;font-size:14px;font-family:inherit}
 /* SOCIAL-CSS-BEGIN */
 .tabs a{position:relative}
-.tabs .fb{position:absolute;top:4px;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 5px;border-radius:9px;background:var(--b3);color:#fff;font-size:11px;font-weight:700;line-height:17px;text-align:center}
+.tabs .fb{position:absolute;top:2px;left:calc(50% + 5px);min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:10px;background:var(--b3);color:#fff;font-size:12px;font-weight:700;line-height:18px;text-align:center;border:1px solid var(--bar);font-variant-numeric:tabular-nums}
 .tabs .fb[hidden]{display:none}
 #v-friends .card{margin:0 0 14px}
 #v-friends .fcard h3{font-size:18px;margin:0 0 10px}
@@ -641,6 +645,14 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#lbs').hidden)l
 const DEF_RG=[8,12],STEP=5,TARGET_DAYS=4;
 function parseRg(v){const m=String(v||'').match(/(\d+)\s*(?:-|–|to)\s*(\d+)/);if(m){const a=+m[1],b=+m[2];return a>0&&b>0?[Math.min(a,b),Math.max(a,b)]:null}const n=parseInt(v);return n>0?[n,n]:null}
 const rgTxt=rg=>rg[0]===rg[1]?String(rg[0]):rg[0]+'–'+rg[1];
+/* Set-by-set targets: a routine exercise can carry pr = [[lo,hi], …], one rep range per set (heaviest first, lightest last). */
+const prOf=e=>Array.isArray(e&&e.pr)&&e.pr.length?e.pr:null;
+const prAt=(pr,j)=>pr[Math.min(j,pr.length-1)];
+const prSpan=pr=>[Math.min(...pr.map(x=>x[0])),Math.max(...pr.map(x=>x[1]))];
+function prTxt(pr){return pr.every(x=>x[0]===pr[0][0]&&x[1]===pr[0][1])?rgTxt(pr[0]):pr.map(rgTxt).join(', ')}
+/* Per-set weights: last time's weight for that set, raised when that set reached the top of its range. */
+function sugPer(n,pr,len,excl){const h=hist(n,excl)[0];return Array.from({length:len},(_,j)=>{const[lo,hi]=prAt(pr,j),l=h&&h.e.s[j];if(!l)return{r:rgTxt([lo,hi])};
+  const w=num(l.w),r=num(l.r);if(!(r>0))return{w,r:rgTxt([lo,hi])};if(w>0&&r>=hi)return{w:w+jumpFor(w,false),r:lo,up:1};return{w,r:Math.max(lo,Math.min(hi,r+1))}})}
 function rgFor(n){const k=key(n);for(const r of D.r)for(const e of r.ex)if(key(e.n)===k&&e.rg)return e.rg;return DEF_RG}
 const r25=x=>Math.round(x/2.5)*2.5;
 function jumpFor(w,big){return Math.max(2.5,r25(w*(big?0.075:0.05)))}
@@ -858,7 +870,7 @@ function rMeta(r){const t=[dayList(r.days).join(', '),rMus(r).m.join(', ')].filt
 const openR=new Set();
 function rCard(r){const o=openR.has(view+':'+r.id),n=r.ex.length;
   return `<div class="rc${o?' open':''}"><button class="rhead" data-rtog="${esc(r.id)}" aria-expanded="${o}"><span class="rht"><b>${esc(r.name)}</b>${rMeta(r)}</span><span class="chev" aria-hidden="true">›</span></button>
-  ${o?`<div class="rbody">${n?r.ex.map(e=>`<div class="rex"><span>${esc(e.n)}</span><small>${num(e.sets)||3} sets · ${rgTxt(e.rg||DEF_RG)} reps</small></div>`).join(''):'<p class="mute">No exercises yet</p>'}
+  ${o?`<div class="rbody">${n?r.ex.map(e=>`<div class="rex"><span>${esc(e.n)}</span><small>${prOf(e)?`${e.pr.length} sets · ${esc(prTxt(e.pr))} reps`:`${num(e.sets)||3} sets · ${rgTxt(e.rg||DEF_RG)} reps`}</small></div>`).join(''):'<p class="mute">No exercises yet</p>'}
   <div class="row-acts"><button class="btn sm pri" data-rstart="${esc(r.id)}">Start workout</button><button class="btn sm" data-redit="${esc(r.id)}">Edit</button><button class="btn sm" data-rdel="${esc(r.id)}">${armed==='r'+r.id?'Tap again to delete':'Delete'}</button></div></div>`:''}</div>`}
 
 /* ---------- LOG ---------- */
@@ -870,7 +882,8 @@ function setF(f,i,j,v){const ex=draft.ex[i],old=ex.s[j][f];v=String(v);ex.s[j][f
   if(j===0)ex.s.forEach((o,k)=>{if(k>0&&(o[f]===''||o[f]===old)){o[f]=v;const x=$(`[data-${f}="${i}.${k}"]`);if(x)x.value=v;updPB(i,k)}});saveDraft()}
 const setW=(i,j,v)=>setF('w',i,j,v);
 function startW(rid,obj){const r=obj||D.r.find(x=>x.id===rid);
-  draft={id:uid('w'),st:Date.now(),date:today(),name:r?r.name:'',rid:r?r.id:'',ex:r?r.ex.map(e=>{const rg=e.rg||DEF_RG,h=hist(e.n)[0],sg=suggest(e.n,rg),n=Math.max(num(e.sets)||3,h?h.e.s.length:0);return{n:e.n,rg,s:Array.from({length:n},(_,j)=>{const l=h&&(h.e.s[j]||h.e.s[h.e.s.length-1]);const w=sg&&sg.w>0?sg.w:l&&num(l.w)>0?num(l.w):0;return{w:w?kg(w):'',r:'',d:0}})}}):[{n:'',s:blank3()}]};
+  draft={id:uid('w'),st:Date.now(),date:today(),name:r?r.name:'',rid:r?r.id:'',ex:r?r.ex.map(e=>{const rg=e.rg||DEF_RG,pr=prOf(e);if(pr){const ps=sugPer(e.n,pr,pr.length);return{n:e.n,rg,pr:pr.map(x=>[...x]),s:ps.map(x=>({w:x.w>0?kg(x.w):'',r:'',d:0}))}}
+  const h=hist(e.n)[0],sg=suggest(e.n,rg),n=Math.max(num(e.sets)||3,h?h.e.s.length:0);return{n:e.n,rg,s:Array.from({length:n},(_,j)=>{const l=h&&(h.e.s[j]||h.e.s[h.e.s.length-1]);const w=sg&&sg.w>0?sg.w:l&&num(l.w)>0?num(l.w):0;return{w:w?kg(w):'',r:'',d:0}})}}):[{n:'',s:blank3()}]};
   saveDraft();render()}
 function renderWorkoutLog(){const v=$('#v-log');
   if(!draft){const last=sorted()[0];
@@ -888,14 +901,14 @@ function renderWorkoutLog(){const v=$('#v-log');
   ${d.ex.map((e,i)=>exCard(e,i)).join('')}
   <button class="btn" data-addex style="width:100%">+ Add exercise</button>
   <div class="acts"><button class="btn" data-saver>${D.r.some(r=>key(r.name)===key(d.name)&&d.name.trim())?"Update routine":"Save as routine"}</button><button class="btn" data-discard>${armed==='discard'?'Tap again to discard':'Discard'}</button></div>`}
-function exCard(e,i){const h=hist(e.n,draft.id)[0],best=bestW(e.n,draft.id),sg=e.n.trim()?suggest(e.n,e.rg||rgFor(e.n),draft.id):null;
+function exCard(e,i){const h=hist(e.n,draft.id)[0],best=bestW(e.n,draft.id),pr=prOf(e),ps=pr&&e.n.trim()?sugPer(e.n,pr,e.s.length,draft.id):null,sg=!pr&&e.n.trim()?suggest(e.n,e.rg||rgFor(e.n),draft.id):null;
   return `<div class="card ex" data-i="${i}"><div class="exh"><input class="f" autocomplete="off" data-exn="${i}" placeholder="Exercise" value="${esc(e.n)}" aria-label="Exercise name"><button class="x" data-rmex="${i}" aria-label="Remove exercise">×</button></div>
   ${h?`<div class="last mute"><span>Last (${esc(fmtD(h.w.date,{day:'numeric',month:'short'}))}): ${esc(h.e.s.map(setTxt).join(', '))}</span>${best?`<span>Best: ${kg(best)}kg</span>`:''}<button class="lk" data-copy="${i}">Use last time’s numbers</button></div>`:'<div class="last mute">'+(e.n.trim()?'First time logging this one':'')+'</div>'}
   <div data-musw="${i}">${musLine(i)}</div>
-  ${sugBox(sg,i)}
+  ${pr?`<div class="ovl per"><div><b>Set by set: ${esc(pr.map(rgTxt).join(' · '))} reps</b><p>${ps&&ps.some(x=>x.up)?'Weights are from last time, raised on the sets where you hit the top of the range.':h?'Weights are from last time. Hit the top of a set’s range and that set goes up next time.':'Each set has its own target. Hit the top of a set’s range and that set goes up next time.'}</p></div></div>`:sugBox(sg,i)}
   ${wuRows(e,i)}
   <div class="srow hd"><span class="n">Set</span><span class="kh">kg (±5)</span><span class="rp">Reps</span><span class="eff eh">Effort</span><span class="kk">Done</span><span class="xh"></span></div>
-  ${e.s.map((s,j)=>{const l=h&&h.e.s[j]||{},ph=sg?{w:kg(sg.w),r:sg.r}:l;return `<div class="srow${s.done?' done':''}"><span class="n">${j+1}</span>
+  ${e.s.map((s,j)=>{const l=h&&h.e.s[j]||{},ph=ps?{w:ps[j]&&ps[j].w>0?kg(ps[j].w):'',r:ps[j]?ps[j].r:''}:sg?{w:kg(sg.w),r:sg.r}:l;return `<div class="srow${s.done?' done':''}"><span class="n">${j+1}</span>
    <div class="stp"><button type="button" data-step="${i}.${j}.-5" aria-label="Set ${j+1}: minus 5 kg">−</button><input class="f" inputmode="decimal" data-w="${i}.${j}" value="${esc(s.w)}" placeholder="${esc(ph.w??'')}" aria-label="Set ${j+1} weight in kg"><button type="button" data-step="${i}.${j}.5" aria-label="Set ${j+1}: plus 5 kg">+</button></div>
    <input class="f rp" inputmode="numeric" data-r="${i}.${j}" value="${esc(s.r)}" placeholder="${esc(ph.r??'')}" aria-label="Set ${j+1} reps">
    <div class="eff"><span class="el">Effort</span><div class="seg" role="group" aria-label="Set ${j+1} effort">${[1,2,3].map(n=>`<button class="d${n}" data-d="${i}.${j}.${n}" aria-pressed="${s.d===n}" title="${DIFF[n]}">${n}</button>`).join('')}</div><button class="lbs" data-lbopen="${i}.${j}" aria-label="Set ${j+1}: convert pounds to kg">lb</button></div>
@@ -906,7 +919,7 @@ function exCard(e,i){const h=hist(e.n,draft.id)[0],best=bestW(e.n,draft.id),sg=e
 function pbTag(e,s,best,ls){const w=num(s.w),out=[];if(e.n.trim()&&num(s.r)>0&&w>0&&best>0&&w>best)out.push(`<span class="pb">NEW PB</span>`);
   if(ls&&w>0&&num(ls.w)>0){const dl=Math.round((w-num(ls.w))*10)/10;out.push(dl>0?`<span class="dl up">▲ +${kg(dl)}kg vs last</span>`:dl<0?`<span class="dl dn">▼ ${kg(dl)}kg vs last</span>`:`<span class="dl">Same as last (${kg(w)}kg × ${num(ls.r)})</span>`)}return out.join(' ')}
 function saveAsRoutine(){const d=draft,name=d.name.trim();if(!name){toast('Give the workout a name first');const n=$('#wname');if(n)n.focus();return}
-  const ex=d.ex.filter(e=>e.n.trim()).map(e=>({n:e.n.trim(),sets:Math.max(1,e.s.length),rg:e.rg||rgFor(e.n)}));if(!ex.length){toast('Add an exercise first');return}
+  const ex=d.ex.filter(e=>e.n.trim()).map(e=>{const o={n:e.n.trim(),sets:Math.max(1,e.s.length),rg:e.rg||rgFor(e.n)};if(prOf(e))o.pr=Array.from({length:o.sets},(_,j)=>[...prAt(e.pr,j)]);return o});if(!ex.length){toast('Add an exercise first');return}
   const ex0=D.r.find(r=>key(r.name)===key(name));put('r',{id:ex0?ex0.id:uid('r'),name,ex});d.rid=ex0?ex0.id:d.rid;saveDraft();toast(ex0?'Routine updated':'Saved as a routine')}
 function finishW(){const d=draft;
   const ex=d.ex.map(e=>{const o={n:e.n.trim(),s:e.s.filter(s=>num(s.r)>0).map(s=>({w:num(s.w),r:num(s.r),d:s.d||0}))},wu=(e.wu||[]).filter(x=>num(x.w)>0&&num(x.r)>0).map(x=>({w:num(x.w),r:num(x.r)}));if(wu.length)o.wu=wu;return o}).filter(e=>e.n&&e.s.length);
@@ -999,7 +1012,7 @@ function renderRoutines(){const v=$('#v-routines');
     <p class="rlab">Preferred days</p><div class="dpick" role="group" aria-label="Preferred days">${DAY_ORDER.map(i=>`<button type="button" data-rday="${i}" aria-pressed="${(rEdit.days||[]).includes(i)}" aria-label="${DAYL[i]}">${DAYN[i][0]}</button>`).join('')}</div>
     <p class="rlab">Muscle groups <span id="msrc">${mSrcTxt()}</span></p><div class="mtags" id="mtags">${mtagsHtml()}</div>
     <div class="rrow hd"><span>Exercise</span><span>Sets</span><span>Rep range</span><span></span></div>
-    ${rEdit.ex.map((e,i)=>`<div class="rrow"><input class="f" autocomplete="off" data-rn="${i}" value="${esc(e.n)}" placeholder="Exercise" aria-label="Exercise ${i+1}"><input class="f" inputmode="numeric" data-rs="${i}" value="${esc(e.sets)}" aria-label="Sets for exercise ${i+1}" style="text-align:center"><input class="f" data-rg="${i}" value="${esc(e.rgs??rgTxt(e.rg||DEF_RG))}" placeholder="8-12" aria-label="Rep range for exercise ${i+1}" style="text-align:center;padding:0 4px"><button class="x" data-rrm="${i}" aria-label="Remove exercise">×</button></div>`).join('')}
+    ${rEdit.ex.map((e,i)=>`<div class="rrow"><input class="f" autocomplete="off" data-rn="${i}" value="${esc(e.n)}" placeholder="Exercise" aria-label="Exercise ${i+1}"><input class="f" inputmode="numeric" data-rs="${i}" value="${esc(e.sets)}" aria-label="Sets for exercise ${i+1}" style="text-align:center">${e.pr?`<input class="f" value="Per set" disabled aria-label="Rep range set per set" style="text-align:center;padding:0 4px;font-size:13px">`:`<input class="f" data-rg="${i}" value="${esc(e.rgs??rgTxt(e.rg||DEF_RG))}" placeholder="8-12" aria-label="Rep range for exercise ${i+1}" style="text-align:center;padding:0 4px">`}<button class="x" data-rrm="${i}" aria-label="Remove exercise">×</button></div><div class="rper" data-rperw="${i}">${rPerHtml(e,i)}</div>`).join('')}
     <button class="btn sm" data-radd>+ Add exercise</button>
     <div class="acts"><button class="btn pri" data-rsave>Save routine</button><button class="btn" data-rcancel>Cancel</button></div></div>`;return}
   v.innerHTML=`<div class="sec-h"><h2>Routines</h2><button class="btn pri" data-rnew>+ New routine</button></div>
@@ -1013,6 +1026,9 @@ function mtagsHtml(){const c=curMus();
   if(rEdit.musOpen)return MUS_ALL.map(m=>`<button type="button" data-rmus="${m}" aria-pressed="${c.m.includes(m)}">${m}</button>`).join('')+`<button type="button" class="lnk" data-rmusedit>Done</button>${rEdit.mus&&rEdit.mus.length?'<button type="button" class="lnk" data-rmusauto>Use automatic</button>':''}`;
   return (c.m.length?c.m.map(m=>`<span>${m}</span>`).join(''):'<small class="mute">Add a name or exercises and they’ll be detected</small>')+'<button type="button" class="lnk" data-rmusedit>Edit</button>'}
 function refreshTags(){const t=$('#mtags'),m=$('#msrc');if(t&&rEdit&&!rEdit.musOpen){t.innerHTML=mtagsHtml();if(m)m.textContent=mSrcTxt()}}
+function rPerHtml(e,i){if(!e.pr)return `<button class="lk" data-rper="${i}">Different reps per set</button>`;
+  return `<div class="rprs">${e.pr.map((p,j)=>`<label><span>Set ${j+1}</span><input class="f" data-rpr="${i}.${j}" value="${esc(e.prs&&e.prs[j]!=null?e.prs[j]:rgTxt(p))}" placeholder="8-12" aria-label="Set ${j+1} rep range for exercise ${i+1}"></label>`).join('')}</div><button class="lk" data-rper="${i}">Use one range for all sets</button>`}
+function rPerSync(e){if(!e.pr)return;if(e.prs){e.pr=e.pr.map((p,j)=>parseRg(e.prs[j])||p);delete e.prs}}
 function rObj(ex){const o={id:rEdit.id,name:rEdit.name.trim(),ex},old=D.r.find(r=>r.id===rEdit.id),pl=rEdit.plan||(old&&old.plan);if(pl)o.plan=pl;
   if(rEdit.days&&rEdit.days.length)o.days=rEdit.days.slice().sort((a,b)=>a-b);if(rEdit.mus&&rEdit.mus.length)o.mus=rEdit.mus.slice();return o}
 
@@ -1030,7 +1046,8 @@ document.addEventListener('input',ev=>{const t=ev.target,d=t.dataset;if(t===sugI
     if(d.exn!==undefined)draft.ex[+d.exn].n=t.value;
     if(d.w){const[i,j]=ij(d.w);setW(i,j,t.value)}if(d.r){const[i,j]=ij(d.r);setF('r',i,j,t.value)}
     saveDraft()}
-  if(rEdit){if(t.id==='rname')rEdit.name=t.value;if(d.rn!==undefined)rEdit.ex[+d.rn].n=t.value;if(d.rs!==undefined)rEdit.ex[+d.rs].sets=t.value;if(d.rg!==undefined)rEdit.ex[+d.rg].rgs=t.value;if(t.id==='rname'||d.rn!==undefined)refreshTags()}
+  if(rEdit){if(t.id==='rname')rEdit.name=t.value;if(d.rn!==undefined)rEdit.ex[+d.rn].n=t.value;if(d.rs!==undefined){const e=rEdit.ex[+d.rs];e.sets=t.value;const n=Math.max(1,Math.min(20,num(t.value)||0));if(e.pr&&n&&num(t.value)>0&&n!==e.pr.length){rPerSync(e);e.pr=Array.from({length:n},(_,j)=>[...prAt(e.pr,j)]);const w=document.querySelector(`[data-rperw="${d.rs}"]`);if(w)w.innerHTML=rPerHtml(e,+d.rs)}}
+    if(d.rpr!==undefined){const[a,b]=d.rpr.split('.').map(Number),e=rEdit.ex[a];if(e&&e.pr){e.prs=e.prs||e.pr.map(rgTxt);e.prs[b]=t.value}}if(d.rg!==undefined)rEdit.ex[+d.rg].rgs=t.value;if(t.id==='rname'||d.rn!==undefined)refreshTags()}
   if(t.id==='pex'){pEx=t.value;LS.set('gt-pex',pEx);render()}});
 document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.exn===undefined||!draft)return;const i=+t.dataset.exn;
   setTimeout(()=>{const c=document.querySelector(`.ex[data-i="${i}"]`);if(!c||!draft.ex[i])return;const a=document.activeElement,sel=a&&a.dataset&&c.contains(a)?Object.entries(a.dataset)[0]:null;
@@ -1077,7 +1094,8 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
   else if(d.radd!==undefined){rEdit.ex.push({n:'',sets:3,rg:DEF_RG});render();const ins=document.querySelectorAll('[data-rn]');ins[ins.length-1].focus()}
   else if(d.rrm!==undefined){rEdit.ex.splice(+d.rrm,1);render()}
   else if(d.rcancel!==undefined){rEdit=null;render()}
-  else if(d.rsave!==undefined){const ex=rEdit.ex.map(e=>({n:e.n.trim(),sets:Math.max(1,Math.min(20,num(e.sets)||3)),rg:(e.rgs!==undefined?parseRg(e.rgs):e.rg)||DEF_RG})).filter(e=>e.n);if(!rEdit.name.trim()){toast('Give the routine a name');return}put('r',rObj(ex));rEdit=null;toast('Routine saved');render()}
+  else if(d.rper!==undefined&&rEdit){const i=+d.rper,e=rEdit.ex[i];if(e.pr){rPerSync(e);e.rg=prSpan(e.pr);delete e.rgs;delete e.pr}else{const rg=(e.rgs!==undefined?parseRg(e.rgs):e.rg)||DEF_RG,n=Math.max(1,Math.min(20,num(e.sets)||3));e.sets=n;e.pr=Array.from({length:n},()=>[...rg]);delete e.rgs}render();const f=document.querySelector(`[data-rpr="${i}.0"]`);if(f&&e.pr)f.focus()}
+  else if(d.rsave!==undefined){rEdit.ex.forEach(rPerSync);const ex=rEdit.ex.map(e=>{if(e.pr)return{n:e.n.trim(),sets:e.pr.length,rg:prSpan(e.pr),pr:e.pr};return{n:e.n.trim(),sets:Math.max(1,Math.min(20,num(e.sets)||3)),rg:(e.rgs!==undefined?parseRg(e.rgs):e.rg)||DEF_RG}}).filter(e=>e.n);if(!rEdit.name.trim()){toast('Give the routine a name');return}put('r',rObj(ex));rEdit=null;toast('Routine saved');render()}
   else if(d.sugstart){if(draft&&!confirmSwap())return;if(startSug(d.sugstart))location.hash='log'}
   else if(d.tskip!==undefined){LS.set('gt-skip',today());toast('Hidden until tomorrow');render()}
   else if(d.tshow!==undefined){LS.set('gt-skip','');render()}
@@ -1697,7 +1715,18 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('button')
     if(await fAct('goose',()=>socGoose(m))){toast(L('gooseToast',{t:m.name}));socFetchMsgs().then(()=>{if(view==='friends')renderFriends()}).catch(()=>{})}}
   else if(d.fvoice){if(d.fvoice===voice())return;if(await fAct('voice',()=>socSetVoice(d.fvoice)))toast(d.fvoice==='gremlin'?'Gremlin mode on. Brace yourselves.':'Back to normal')}});
 /* Test hook: only present when local test servers are configured (never in normal use). */
-if(LS.get('gt-dev'))window.__gt={socRefresh,socFetchMsgs,socSend,socAfterWorkout,renderFriends,fbAuth,curV,today,get SS(){return SS},get fx(){return fx},get D(){return D},set fView(v){fView=v},goosesLeft,socGoose,notes,board};
+if(LS.get('gt-dev'))window.__gt={socRefresh,socFetchMsgs,fBadgeCheck,socSend,socAfterWorkout,renderFriends,fbAuth,curV,today,get SS(){return SS},get fx(){return fx},get D(){return D},set fView(v){fView=v},goosesLeft,socGoose,notes,board};
+/* Keep the Friends tab badge up to date while you're elsewhere in the app: a light check for new messages
+   (and join requests for admins) on opening, on coming back to the app, and every 90 seconds while it's open. */
+let fBadgeBusy=false,fBadgeLast=0;
+async function fBadgeCheck(force){if(!SOC||!SS.gid||SS.pending||fLoading||fBadgeBusy||document.hidden)return;if(!force&&Date.now()-fBadgeLast<20e3)return;
+  fBadgeBusy=true;fBadgeLast=Date.now();
+  try{const jobs=[socFetchMsgs()];if(SS.role==='admin')jobs.push(fsList(`groups/${SS.gid}/requests`).then(r=>{fx.reqs=r}));await Promise.all(jobs);
+    if(view==='friends'&&fView==='chat'){SS.seen=Date.now();ssave()}}catch(e){}
+  fBadgeBusy=false;updBadge()}
+setTimeout(()=>fBadgeCheck(true),2500);
+setInterval(()=>{if(view!=='friends')fBadgeCheck()},90e3);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)fBadgeCheck()});
 
 /* SOCIAL-JS-END */
 /* FOOD-JS-BEGIN */
