@@ -20,6 +20,10 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 import com.google.firebase.messaging.FirebaseMessaging;
+import com.google.mlkit.vision.barcode.common.Barcode;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanner;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
 
 import org.json.JSONObject;
 
@@ -41,13 +45,14 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCb;
     private static final ExecutorService NET = Executors.newFixedThreadPool(3);
 
-    /** The only servers the Friends tab may talk to: the group database, sign-in, and the notification Worker. */
+    /** The only servers the app may talk to: Friends (group database, sign-in, notification Worker) and Open Food Facts for food lookups. */
     static boolean allowedHost(String host) {
         if (host == null) return false;
         return host.equals("firestore.googleapis.com")
                 || host.equals("identitytoolkit.googleapis.com")
                 || host.equals("securetoken.googleapis.com")
-                || host.equals("gym-tracker-push.jack-jordan.workers.dev");
+                || host.equals("gym-tracker-push.jack-jordan.workers.dev")
+                || host.equals("world.openfoodfacts.org");
     }
 
     @Override
@@ -239,6 +244,26 @@ public class MainActivity extends Activity {
             return p.getString("fcm", "");
         }
 
+        /** Scans a food barcode with Google's scanner (no camera permission; images stay on the phone). Answers via window.__jjScan. */
+        @JavascriptInterface
+        public void scanBarcode() {
+            runOnUiThread(() -> {
+                try {
+                    GmsBarcodeScannerOptions opts = new GmsBarcodeScannerOptions.Builder()
+                            .setBarcodeFormats(Barcode.FORMAT_EAN_13, Barcode.FORMAT_EAN_8, Barcode.FORMAT_UPC_A, Barcode.FORMAT_UPC_E)
+                            .enableAutoZoom()
+                            .build();
+                    GmsBarcodeScanner scanner = GmsBarcodeScanning.getClient(MainActivity.this, opts);
+                    scanner.startScan()
+                            .addOnSuccessListener(b -> scanResult(b.getRawValue() == null ? "" : b.getRawValue()))
+                            .addOnCanceledListener(() -> scanResult(""))
+                            .addOnFailureListener(e -> scanResult("!"));
+                } catch (Exception e) {
+                    scanResult("!");
+                }
+            });
+        }
+
         /** Asks for notification permission (Android 13+) when Friends notifications are turned on. */
         @JavascriptInterface
         public void notifAsk() {
@@ -278,6 +303,10 @@ public class MainActivity extends Activity {
     private boolean isNight() {
         return (getResources().getConfiguration().uiMode
                 & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    private void scanResult(String v) {
+        if (web != null) web.evaluateJavascript("window.__jjScan&&window.__jjScan(" + JSONObject.quote(v) + ")", null);
     }
 
     @Override

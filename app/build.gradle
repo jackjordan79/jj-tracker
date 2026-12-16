@@ -12,8 +12,8 @@ android {
         applicationId 'com.jj.tracker'
         minSdk 26
         targetSdk 34
-        versionCode 22
-        versionName '4.2'
+        versionCode 23
+        versionName '4.3'
     }
 
     // A fixed signing key, so every new build installs over the old one
@@ -56,4 +56,6 @@ dependencies {
     // Friends notifications only. Started when you turn notifications on in the Friends tab.
     implementation platform('com.google.firebase:firebase-bom:33.7.0')
     implementation 'com.google.firebase:firebase-messaging'
+    // Food barcode scanning: Google's scanner, no camera permission needed. Images stay on the phone.
+    implementation 'com.google.android.gms:play-services-code-scanner:16.1.0'
 }
