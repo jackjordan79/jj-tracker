@@ -272,6 +272,15 @@ td.r,th.r{text-align:right;white-space:nowrap}
 .mtags span{font-size:13px;padding:6px 12px;border-radius:99px;background:var(--soft);color:var(--acc);font-weight:600}
 .mtags button{min-height:32px;padding:0 12px;font-size:13px;border-radius:99px}
 .mtags .lnk{background:none;border:1px dashed var(--line);color:var(--mute)}
+.musask{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;margin:0 0 10px;padding:10px 12px;border-radius:12px;border:1px dashed var(--acc);background:var(--soft);color:var(--acc);font:inherit;font-size:14px;font-weight:600;text-align:left;cursor:pointer}
+.musline{font-size:13px;margin:0 0 10px}.musline .lk{margin-left:4px}
+.mpick{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 8px}
+.mpick button{min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--field);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.mpick button[data-st="1"]{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.mpick button[data-st="h"]{background:var(--soft);border:1px dashed var(--acc);color:var(--acc)}
+.mkey{display:flex;gap:14px;font-size:13px;color:var(--mute);margin:0 0 14px}.mkey i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:5px;vertical-align:-1px}
+.vmiss{margin:12px 0 0;font-size:13px}
+.musline .lk,.vmiss .lk{background:none;border:0;color:var(--acc);font:inherit;font-weight:600;padding:0 4px;cursor:pointer;min-height:0}
 .mtags small{font-size:13px}
 .rht{display:grid;gap:3px;min-width:0}
 .rht small{font-size:13px;color:var(--mute);font-weight:500}
@@ -647,9 +656,11 @@ function sugBox(sg,i){if(!sg)return'';const ic={up:'▲',down:'▼',hold:'■',r
   return `<div class="ovl ${sg.k}"><div><b>${ic} Today: ${kg(sg.w)}kg × ${sg.r}</b><p>${esc(sg.why)}</p></div>${i===undefined?'':`<button class="btn sm" data-apply="${i}">Use</button>`}</div>`}
 
 /* ---------- MUSCLES AND WEEKLY SETS ----------
+   Exercises that aren't in the library get their muscles from you (gt-exmus): 1 = main, .5 = assists.
    Each set counts fully for the main muscle and as half a set for muscles that assist. */
+let XM=LS.get('gt-exmus')||{};
 const MAIN_MUS=['Chest','Back','Shoulders','Biceps','Triceps','Quads','Hamstrings'];
-function musclesOf(n){const l=libOf(n);if(!l)return null;const k=key(n),m={},add=(x,v)=>{m[x]=Math.max(m[x]||0,v)};add(l[1],1);
+function musclesOf(n){const c=XM[key(n)];if(c&&Object.keys(c).length)return{...c};const l=libOf(n);if(!l)return null;const k=key(n),m={},add=(x,v)=>{m[x]=Math.max(m[x]||0,v)};add(l[1],1);
   if(l[1]==='Chest'&&/press|dip|push-up/.test(k)){add('Triceps',.5);add('Shoulders',.5)}
   if(l[1]==='Shoulders'&&/press/.test(k))add('Triceps',.5);
   if(l[1]==='Back'&&/row|pulldown|pull-up|chin-up/.test(k)&&!/straight-arm/.test(k))add('Biceps',.5);
@@ -663,7 +674,28 @@ function volCard(){const v=weekly(),rows=MAIN_MUS.concat(['Glutes','Calves','Cor
   return `<div class="card" style="margin-bottom:18px"><div class="ph"><div><h3>Weekly sets per muscle</h3><p>Last 7 days · aim for 10–20 hard sets per muscle</p></div></div>
   <div class="vkey"><span><i class="vlo"></i>Under 10</span><span><i class="vok"></i>10–20</span><span><i class="vhi"></i>Over 20</span></div>
   ${rows.map(m=>{const x=Math.round((v[m]||0)*10)/10,st=x<10?'lo':x<=20?'ok':'hi';return `<div class="vr ${st}"><span>${m}</span><div class="vb"><i style="width:${Math.min(100,x/25*100)}%"></i><em style="left:40%"></em><em style="left:80%"></em></div><b>${kg(x)}</b></div>`}).join('')}
-  <p class="mute" style="font-size:13px;margin:12px 0 0">Compound lifts count as half a set for the muscles that assist, such as rows for biceps. Exercises you've named yourself aren't counted.</p></div>`}
+  <p class="mute" style="font-size:13px;margin:12px 0 0">Compound lifts count as half a set for the muscles that assist, such as rows for biceps. Exercises you’ve added yourself count once you choose their muscles.</p>
+  ${(()=>{const miss=[];for(const w of D.w){const a=daysAgo(w.date);if(a<0||a>6)continue;for(const e of w.ex||[])if(needsMus(e.n)&&!miss.some(x=>key(x)===key(e.n)))miss.push(e.n.trim())}
+    return miss.length?`<p class="vmiss"><b>Not counted yet:</b> ${miss.map(n=>`<button class="lk" data-musset="${esc(n)}">${esc(n)}</button>`).join(', ')}. Tap one to choose its muscles.</p>`:''})()}</div>`}
+const needsMus=n=>!!String(n||'').trim()&&!libOf(n)&&!(XM[key(n)]&&Object.keys(XM[key(n)]).length);
+function musTxt(m){const ks=MUS_ALL.filter(k=>m[k]);return ks.filter(k=>m[k]===1).concat(ks.filter(k=>m[k]!==1).map(k=>k+' (assists)')).join(', ')}
+function musLine(i){const e=draft&&draft.ex[i];if(!e||!e.n.trim()||libOf(e.n))return'';const c=XM[key(e.n)];
+  if(c&&Object.keys(c).length)return `<p class="musline mute">Works: ${esc(musTxt(c))}<button class="lk" data-musi="${i}">Edit</button></p>`;
+  return `<button class="musask" data-musi="${i}"><span>New exercise: choose the muscles it works so it counts towards your weekly sets</span><span>›</span></button>`}
+function musRefresh(){document.querySelectorAll('[data-musw]').forEach(el=>{el.innerHTML=musLine(+el.dataset.musw)})}
+let mPick=null;
+function musOpen(n){n=String(n||'').trim();if(!n)return;mPick={n,m:{...(XM[key(n)]||{})}};musSheet()}
+function musSheet(){const m=mPick.m;shOpen(`<h3>Muscles for ${esc(mPick.n)}</h3><p class="mute">Tap once for a main muscle, which counts as a full set. Tap again for one that only assists, which counts as half a set. A third tap clears it.</p>
+  <div class="mpick">${MUS_ALL.map(k=>`<button data-mtog="${k}" data-st="${m[k]===1?'1':m[k]?'h':''}" aria-label="${k}: ${m[k]===1?'main':m[k]?'assists':'not worked'}">${k}${m[k]&&m[k]!==1?' ½':''}</button>`).join('')}</div>
+  <div class="mkey"><span><i style="background:var(--acc)"></i>Main · 1 set</span><span><i style="background:var(--soft);border:1px dashed var(--acc)"></i>Assists · ½ set</span></div>
+  ${Object.values(m).includes(1)?'':'<p class="mute fsmall">Choose at least one main muscle.</p>'}
+  <button class="btn pri" data-msave ${Object.values(m).includes(1)?'':'disabled'} style="width:100%">Save</button>${XM[key(mPick.n)]?'<button class="btn" data-mclear style="width:100%;margin-top:8px">Remove muscles</button>':''}<button class="btn" data-shclose style="width:100%;margin-top:8px">Cancel</button>`)}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-musi],[data-musset],[data-mtog],[data-msave],[data-mclear]');if(!t)return;const d=t.dataset;
+  if(d.musi!==undefined){const ex=draft&&draft.ex[+d.musi];if(ex)musOpen(ex.n)}
+  else if(d.musset!==undefined)musOpen(d.musset)
+  else if(d.mtog&&mPick){const k=d.mtog,v=mPick.m[k];if(!v)mPick.m[k]=1;else if(v===1)mPick.m[k]=.5;else delete mPick.m[k];musSheet()}
+  else if((d.msave!==undefined||d.mclear!==undefined)&&mPick){const k=key(mPick.n);if(d.mclear!==undefined)delete XM[k];else XM[k]=mPick.m;LS.set('gt-exmus',XM);
+    toast(d.mclear!==undefined?'Muscles removed':`Saved: ${mPick.n} now counts in your weekly sets`);mPick=null;shClose();musRefresh();if(!location.hash||location.hash==='#home'||!document.querySelector('[data-musw]'))render()}});
 
 /* ---------- SUGGESTED PLAN AND WHAT TO TRAIN TODAY ---------- */
 const PLAN={
@@ -852,6 +884,7 @@ function renderWorkoutLog(){const v=$('#v-log');
 function exCard(e,i){const h=hist(e.n,draft.id)[0],best=bestW(e.n,draft.id),sg=e.n.trim()?suggest(e.n,e.rg||rgFor(e.n),draft.id):null;
   return `<div class="card ex" data-i="${i}"><div class="exh"><input class="f" autocomplete="off" data-exn="${i}" placeholder="Exercise" value="${esc(e.n)}" aria-label="Exercise name"><button class="x" data-rmex="${i}" aria-label="Remove exercise">×</button></div>
   ${h?`<div class="last mute"><span>Last (${esc(fmtD(h.w.date,{day:'numeric',month:'short'}))}): ${esc(h.e.s.map(setTxt).join(', '))}</span>${best?`<span>Best: ${kg(best)}kg</span>`:''}<button class="lk" data-copy="${i}">Use last time’s numbers</button></div>`:'<div class="last mute">'+(e.n.trim()?'First time logging this one':'')+'</div>'}
+  <div data-musw="${i}">${musLine(i)}</div>
   ${sugBox(sg,i)}
   ${wuRows(e,i)}
   <div class="srow hd"><span class="n">Set</span><span class="kh">kg (±5)</span><span class="rp">Reps</span><span class="eff eh">Effort</span><span class="kk">Done</span><span class="xh"></span></div>
@@ -1068,7 +1101,7 @@ function confirmSwap(){toast('Finish or discard the workout in progress first');
 let sugIn=null,sugEq='',sugIx=-1,sugItems=[];
 const libOf=n=>LIB.find(x=>key(x[0])===key(n));
 function sugList(q){const toks=key(q).split(/\s+/).filter(Boolean),k=key(q);
-  const rec=names().map(n=>{const l=libOf(n);return[n,l?l[1]:'',l?l[2]:'',1]});
+  const rec=names().map(n=>{const l=libOf(n),c=XM[key(n)];return[n,l?l[1]:c?MUS_ALL.filter(k=>c[k]===1).join(', '):'',l?l[2]:'',1]});
   const pool=[...rec,...LIB.filter(l=>!rec.some(r=>key(r[0])===key(l[0]))).map(l=>[...l,0])];
   const r=pool.filter(it=>(!sugEq||it[2]===sugEq)&&toks.every(t=>key(it[0]+' '+it[1]+' '+it[2]).split(/[\s-]+/).some(w=>w.startsWith(t))));
   if(k)r.sort((a,b)=>(b[3]-a[3])||(key(b[0]).startsWith(k)-key(a[0]).startsWith(k)));
@@ -1083,10 +1116,10 @@ function renderSug(){if(!sugIn||!document.body.contains(sugIn))return closeSug()
     (sugItems.length?'':`<div class="sg-h">No matches${sugIn.value.trim()?` — “${esc(sugIn.value.trim())}” will be added as a new exercise`:''}</div>`)}
 function closeSug(){document.querySelectorAll('#sug').forEach(x=>x.remove());sugIn=null;sugIx=-1}
 function pickSug(i){const it=sugItems[i],inp=sugIn;if(!it||!inp)return;const d=inp.dataset;inp.value=it[0];closeSug();
-  if(d.exn!==undefined&&draft){const k=+d.exn;draft.ex[k].n=it[0];saveDraft();const c=document.querySelector(`.ex[data-i="${k}"]`);if(c)c.outerHTML=exCard(draft.ex[k],k);const f=document.querySelector(`[data-w="${k}.0"]`);if(f)f.focus()}
+  if(d.exn!==undefined&&draft){const k=+d.exn;draft.ex[k].n=it[0];saveDraft();setTimeout(musRefresh,0);const c=document.querySelector(`.ex[data-i="${k}"]`);if(c)c.outerHTML=exCard(draft.ex[k],k);const f=document.querySelector(`[data-w="${k}.0"]`);if(f)f.focus()}
   else if(d.rn!==undefined&&rEdit){rEdit.ex[+d.rn].n=it[0];refreshTags();const f=document.querySelector(`[data-rs="${d.rn}"]`);if(f)f.focus()}}
 document.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches('[data-exn],[data-rn]')){if(sugIn!==t){closeSug();sugIn=t;sugEq=''}renderSug()}});
-document.addEventListener('focusout',e=>{if(e.target===sugIn)setTimeout(()=>{if(sugIn&&document.activeElement!==sugIn)closeSug()},150)});
+document.addEventListener('focusout',e=>{if(e.target.matches&&e.target.matches('[data-exn]'))setTimeout(musRefresh,200);if(e.target===sugIn)setTimeout(()=>{if(sugIn&&document.activeElement!==sugIn)closeSug()},150)});
 document.addEventListener('pointerdown',e=>{if(e.target.closest('#sug'))e.preventDefault()});
 document.addEventListener('keydown',e=>{if(e.target!==sugIn)return;const bs=[...document.querySelectorAll('#sug .sg')];
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!bs.length)return;sugIx=(sugIx+(e.key==='ArrowDown'?1:-1)+bs.length)%bs.length;bs.forEach((b,i)=>b.setAttribute('aria-selected',i===sugIx));bs[sugIx].scrollIntoView({block:'nearest'})}
