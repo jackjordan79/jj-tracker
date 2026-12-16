@@ -397,7 +397,8 @@ main.wrap.chatmode{padding-bottom:0}
 .lseg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--line);border-radius:12px;padding:3px;margin:0 0 16px}
 .lseg button{min-height:40px;border:0;border-radius:9px;background:none;color:var(--mute);font:inherit;font-weight:600;cursor:pointer}
 .lseg button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px var(--sh)}
-.fdnav{display:flex;align-items:center;gap:8px;margin:0 0 12px}
+.fdnav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:0 0 12px}
+.fdl{display:flex}.fdr{display:flex;justify-content:flex-end;gap:8px}
 .fdarr{width:44px;height:44px;border-radius:12px;border:0;background:var(--card);color:var(--acc);font-size:24px;cursor:pointer;flex:none}
 .fdarr:disabled{color:var(--line);cursor:default}
 .fdlbl{flex:1;display:grid;text-align:center;background:none;border:0;color:var(--ink);font:inherit;cursor:pointer}
@@ -486,6 +487,12 @@ main.wrap.chatmode{padding-bottom:0}
 .fmrow{align-items:center}.fmrow span{display:grid;gap:1px;font-size:15px}.fmrow small{font-size:12px}
 .fmrow b{font-size:14px;white-space:nowrap;text-align:right}
 .fmacros3 .mbh{flex-direction:column;gap:1px}.fmacros3 .mbh b{font-size:13px}
+
+.fdscan{background:var(--acc);color:var(--on);display:flex;align-items:center;justify-content:center}
+.fdscan svg,.ffab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.ffab{position:fixed;right:max(18px,calc(50vw - 372px));bottom:calc(80px + env(safe-area-inset-bottom));z-index:25;width:58px;height:58px;border-radius:50%;border:0;background:var(--acc);color:var(--on);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.22)}
+.ffab svg{width:26px;height:26px}
+.ffab:active,.fdscan:active{transform:scale(.95)}
 
 /* FOOD-CSS-END */
 </style>
@@ -1727,7 +1734,7 @@ function fRing(k,t){const R=40,C=2*Math.PI*R,f=Math.min(1,t?k/t:0),over=t&&k>t*(
 function mbar(label,v,t,cls){return `<div class="mb"><div class="mbh"><span>${label}</span><b>${kc(v)} / ${kc(t)}g</b></div><div class="mbb"><i class="${cls}" style="width:${Math.min(100,t?v/t*100:0)}%"></i></div></div>`}
 function fDayLabel(d){return d===today()?'Today':d===addDays(today(),-1)?'Yesterday':fmtD(d,{weekday:'long'})}
 function dayHtml(){const d=fDate,t=dayTot(d),ents=dayEntries(d),y=addDays(d,-1),left=FT.k-t.k;
-  return `<div class="fdnav"><button class="fdarr" data-fdday="-1" aria-label="Previous day">‹</button><button class="fdlbl" data-fdv="cal" aria-label="Open calendar"><b>${esc(fDayLabel(d))}</b><small>${esc(fmtD(d,{day:'numeric',month:'short',year:'numeric'}))} · Calendar</small></button><button class="fdarr" data-fdday="1" aria-label="Next day" ${d>=today()?'disabled':''}>›</button></div>
+  return `<div class="fdnav"><span class="fdl"><button class="fdarr" data-fdday="-1" aria-label="Previous day">‹</button></span><button class="fdlbl" data-fdv="cal" aria-label="Open calendar"><b>${esc(fDayLabel(d))}</b><small>${esc(fmtD(d,{day:'numeric',month:'short',year:'numeric'}))} · Calendar</small></button><span class="fdr"><button class="fdarr fdscan" data-foscan aria-label="Scan a barcode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M7.5 8v8M10.5 8v8M13 8v8M16.5 8v8"/></svg></button><button class="fdarr" data-fdday="1" aria-label="Next day" ${d>=today()?'disabled':''}>›</button></span></div>
   ${!ents.length?(()=>{const prev=loggedDays().filter(x=>x<d).pop();return prev?`<button class="card fhint fhintb" data-focalm="${prev.slice(0,7)}" data-focalday="${prev}" data-focalopen="1"><span>Last logged ${esc(fmtD(prev,{day:'numeric',month:'long',year:'numeric'}))}</span><b>View in calendar ›</b></button>`:''})():''}
   <div class="card fsum">${fRing(t.k,FT.k)}<div class="fmacros">${mbar('Protein',t.p,FT.p,'p')}${mbar('Carbs',t.c,FT.c,'c')}${mbar('Fat',t.f,FT.f,'f')}
     <p class="fleft">${left>=0?`${fmtK(left)} kcal left`:`${fmtK(-left)} kcal over`} · <button class="lnkb" data-fotargets>Targets</button></p></div></div>
@@ -1738,6 +1745,7 @@ function dayHtml(){const d=fDate,t=dayTot(d),ents=dayEntries(d),y=addDays(d,-1),
   ${ents.some(e=>e.meal==='x')?`<div class="card fmeal"><div class="fmh"><b>Imported total</b><span>${fmtK(ents.filter(e=>e.meal==='x').reduce((a,e)=>a+(e.k||0),0))} kcal</span></div>
     ${ents.filter(e=>e.meal==='x').map(e=>`<button class="fent" data-foent="${esc(e.id)}"><span><b>${esc(e.name)}</b><small>${esc(e.label||'')}</small></span><span class="fek">${fmtK(e.k)}</span></button>`).join('')}</div>`:''}
   <div class="flinks"><button class="btn sm" data-fdv="recipes">Recipes</button><button class="btn sm" data-fdv="foods">My foods</button><button class="btn sm" data-fdv="cal">Calendar</button></div>
+  <button class="ffab" data-foscan aria-label="Scan a barcode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M7.5 8v8M10.5 8v8M13 8v8M16.5 8v8"/></svg></button>
   <div class="fbar"><button class="btn pri" data-foscan>Scan barcode</button><button class="btn" data-foadd="">Search or add</button></div>
   <button class="btn ghost fimpbtn" data-foimp>Import from another app</button>
   <p class="mute fsmall fcen">Your food diary stays on this phone and isn’t shared with Friends.</p>`}
@@ -1780,7 +1788,7 @@ function amtSheet(){const a=amt,t=amtTotals(),f=a.food,r=a.rec,canServ=r?true:!!
   <div id="foTiles">${tilesHtml(t)}</div>
   ${f&&(f.n.sug!=null||f.n.fib!=null||f.n.salt!=null)?`<div id="foMore">${moreHtml(t)}</div>`:''}
   ${inRec?'':`<p class="flh">${a.entry?'Meal':'Add to'}</p><div class="fchips">${MEALS.map(([m,n])=>`<button data-foamtmeal="${m}" aria-pressed="${a.meal===m}">${n}</button>`).join('')}</div>`}
-  <button class="btn pri" data-foconfirm>${inRec?'Add to recipe':a.entry?'Save':`Add ${fmtK(t.k)} kcal`}</button>
+  <button class="btn pri" data-foconfirm>${inRec?'Add to recipe':a.entry?'Save':amtBtn(t)}</button>
   ${a.entry?'<button class="btn ghost danger" data-forement>Remove from diary</button>':''}
   ${f&&f.src==='me'?'<button class="btn ghost" data-foeditfood>Edit this food</button>':''}
   ${f&&f.src==='off'?'<p class="mute fsmall fcen">Data from Open Food Facts. Check it matches the label.</p>':''}
@@ -1789,7 +1797,8 @@ function tilesHtml(t){return `<div class="ftiles"><div><b>${fmtK(t.k)}</b><small
 function moreHtml(t){return `<div class="fmore">${t.sug!=null?`<span>Sugars ${r1(t.sug)}g</span>`:''}${t.fib!=null?`<span>Fibre ${r1(t.fib)}g</span>`:''}${t.salt!=null?`<span>Salt ${r1(t.salt)}g</span>`:''}</div>`}
 function amtRefresh(){const t=amtTotals(),ti=$('#foTiles'),mo=$('#foMore'),b=document.querySelector('#shIn [data-foconfirm]'),u=document.querySelector('#shIn .fsu');
   if(ti)ti.innerHTML=tilesHtml(t);if(mo)mo.innerHTML=moreHtml(t);if(u)u.textContent=amt.unit==='g'?'g':'serving'+(amt.val===1?'':'s');
-  if(b&&!amt.entry&&!(fAdd&&fAdd.mode==='recipe'))b.textContent=`Add ${fmtK(t.k)} kcal`}
+  if(b&&!amt.entry&&!(fAdd&&fAdd.mode==='recipe'))b.textContent=amtBtn(t)}
+function amtBtn(t){return `Add to ${mealName(amt.meal).toLowerCase()} · ${fmtK(t.k)} kcal`}
 function amtConfirm(){const a=amt,t=amtTotals();if(!(a.val>0)){toast('Enter an amount');return}
   if(fAdd&&fAdd.mode==='recipe'&&!a.entry&&a.food){const g=a.unit==='sv'?a.val*a.food.serv:a.val;recEdit.items.push({name:a.food.name,fid:a.food.id,g:r1(g),k:t.k,p:t.p,c:t.c,f:t.f});touchFood(a.food);shClose();fAdd=null;renderLog();return}
   const e={id:a.entry?a.entry.id:uid('e'),meal:a.meal,name:a.food?a.food.name:a.rec.name,brand:a.food?a.food.brand||'':'Recipe',label:amtLabel(),k:r1(t.k),p:r1(t.p),c:r1(t.c),f:r1(t.f),
@@ -2076,7 +2085,7 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('button,[
   else if(d.founit){const a=amt;if(a.unit===d.founit)return;const t=amtTotals();a.unit=d.founit;
     if(a.food)a.val=d.founit==='g'?r1(t.g):r1(t.g/a.food.serv);else a.val=d.founit==='g'?r1((a.rec.cooked/Math.max(1,a.rec.serves))*a.val):r1(a.val/(a.rec.cooked/Math.max(1,a.rec.serves)));amtSheet()}
   else if(d.fostep){const a=amt,stp=a.unit==='g'?(a.food&&a.food.serv&&a.food.serv<50?5:10):0.5;a.val=Math.max(0,r1((+a.val||0)+(+d.fostep)*stp));const i=$('#foAmt');if(i)i.value=a.val;amtRefresh()}
-  else if(d.foamtmeal){amt.meal=d.foamtmeal;document.querySelectorAll('#shIn [data-foamtmeal]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.foamtmeal===d.foamtmeal))}
+  else if(d.foamtmeal){amt.meal=d.foamtmeal;document.querySelectorAll('#shIn [data-foamtmeal]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.foamtmeal===d.foamtmeal));amtRefresh()}
   else if(d.foconfirm!==undefined)amtConfirm();
   else if(d.foent){const e=dayEntries(fDate).find(x=>x.id===d.foent);if(!e)return;const ent=Object.assign({},e,{date:fDate});
     const f=e.fid&&FOODS.find(x=>x.id===e.fid),r=e.rid&&RECIPES.find(x=>x.id===e.rid);
