@@ -520,6 +520,15 @@ main.wrap.chatmode{padding-bottom:0}
 .ffab svg{width:26px;height:26px}
 .ffab:active,.fdscan:active{transform:scale(.95)}
 
+.fsw{position:relative;overflow:hidden}
+.fsw .fent{position:relative;z-index:1;background:var(--card);touch-action:pan-y}
+.fswdel{position:absolute;top:0;right:0;bottom:1px;width:100%;display:flex;align-items:center;justify-content:flex-end;padding:0 22px;border:0;background:var(--b3);color:#fff;font:inherit;font-weight:700;font-size:15px;cursor:pointer;opacity:0;transition:opacity .1s}
+.fsw.open .fswdel{opacity:1}
+#fundo{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translate(-50%,20px);z-index:40;display:flex;align-items:center;gap:16px;max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);padding:10px 10px 10px 18px;border-radius:12px;font-weight:600;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+#fundo.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#fundo span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#fundo button{flex:none;border:0;background:none;color:var(--b1);font:inherit;font-weight:700;padding:8px 10px;cursor:pointer}
+
 /* FOOD-CSS-END */
 </style>
 <div id="sh" hidden><div class="sheet" role="dialog" aria-modal="true" id="shIn"></div></div>
@@ -1879,10 +1888,10 @@ function dayHtml(){const d=fDate,t=dayTot(d),ents=dayEntries(d),y=addDays(d,-1),
     <p class="fleft">${left>=0?`${fmtK(left)} kcal left`:`${fmtK(-left)} kcal over`} · <button class="lnkb" data-fotargets>Targets</button></p></div></div>
   ${MEALS.map(([m,n])=>{const es=ents.filter(e=>e.meal===m),mk=es.reduce((a,e)=>a+(e.k||0),0),ye=dayEntries(y).filter(e=>e.meal===m);
     return `<div class="card fmeal"><div class="fmh"><b>${n}</b><span>${es.length?fmtK(mk)+' kcal':''}</span></div>
-    ${es.map(e=>`<button class="fent" data-foent="${esc(e.id)}"><span><b>${esc(e.name)}</b><small>${esc([e.brand,e.label].filter(Boolean).join(' · '))}</small></span><span class="fek">${fmtK(e.k)}</span></button>`).join('')}
+    ${es.map(e=>`<div class="fsw"><button class="fswdel" data-foswdel="${esc(e.id)}" tabindex="-1" aria-hidden="true">Delete</button><button class="fent" data-foent="${esc(e.id)}"><span><b>${esc(e.name)}</b><small>${esc([e.brand,e.label].filter(Boolean).join(' · '))}</small></span><span class="fek">${fmtK(e.k)}</span></button></div>`).join('')}
     <div class="fmf"><button class="lnkb" data-foadd="${m}">+ Add</button>${!es.length&&ye.length?`<button class="lnkb" data-focopy="${m}">Copy ${esc(fDayLabel(y).toLowerCase()==='yesterday'?'yesterday’s':'previous day’s')} ${n.toLowerCase()}</button>`:''}</div></div>`}).join('')}
   ${ents.some(e=>e.meal==='x')?`<div class="card fmeal"><div class="fmh"><b>Imported total</b><span>${fmtK(ents.filter(e=>e.meal==='x').reduce((a,e)=>a+(e.k||0),0))} kcal</span></div>
-    ${ents.filter(e=>e.meal==='x').map(e=>`<button class="fent" data-foent="${esc(e.id)}"><span><b>${esc(e.name)}</b><small>${esc(e.label||'')}</small></span><span class="fek">${fmtK(e.k)}</span></button>`).join('')}</div>`:''}
+    ${ents.filter(e=>e.meal==='x').map(e=>`<div class="fsw"><button class="fswdel" data-foswdel="${esc(e.id)}" tabindex="-1" aria-hidden="true">Delete</button><button class="fent" data-foent="${esc(e.id)}"><span><b>${esc(e.name)}</b><small>${esc(e.label||'')}</small></span><span class="fek">${fmtK(e.k)}</span></button></div>`).join('')}</div>`:''}
   <div class="flinks"><button class="btn sm" data-fdv="recipes">Recipes</button><button class="btn sm" data-fdv="foods">My foods</button><button class="btn sm" data-fdv="cal">Calendar</button></div>
   <button class="ffab" data-foscan aria-label="Scan a barcode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M7.5 8v8M10.5 8v8M13 8v8M16.5 8v8"/></svg></button>
   <div class="fbar"><button class="btn pri" data-foscan>Scan barcode</button><button class="btn" data-foadd="">Search or add</button></div>
@@ -2230,6 +2239,7 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('button,[
     const f=e.fid&&FOODS.find(x=>x.id===e.fid),r=e.rid&&RECIPES.find(x=>x.id===e.rid);
     if(f)foodSheet(f,{unit:e.unit,val:e.val,entry:ent,meal:e.meal});else if(r)recipeSheet(r,{unit:e.unit,val:e.val,entry:ent,meal:e.meal});
     else shOpen(`<h3>${esc(e.name)}</h3><div>${tilesHtml(e)}</div><button class="btn ghost danger" data-forement data-id="${esc(e.id)}">Remove from diary</button><button class="btn" data-shclose>Close</button>`)}
+  else if(d.foswdel!==undefined)fSwipeDel(d.foswdel)
   else if(d.forement!==undefined){const id=(amt&&amt.entry&&amt.entry.id)||d.id,dt=(amt&&amt.entry&&amt.entry.date)||fDate;FDIARY[dt]=(FDIARY[dt]||[]).filter(x=>x.id!==id);if(!FDIARY[dt].length)delete FDIARY[dt];fdSave();amt=null;shClose();toast('Removed');renderLog()}
   else if(d.focopy){const y=addDays(fDate,-1),es=dayEntries(y).filter(e=>e.meal===d.focopy);const list=FDIARY[fDate]||(FDIARY[fDate]=[]);for(const e of es)list.push(Object.assign({},e,{id:uid('e')}));fdSave();toast(`Copied ${es.length} item${es.length===1?'':'s'}`);renderLog()}
   else if(d.fotargets!==undefined)targetsSheet();
@@ -2277,6 +2287,32 @@ document.addEventListener('submit',ev=>{const f=ev.target;
   if(f.id==='foTgt'){ev.preventDefault();const g=id=>parseFloat($('#'+id).value);const k=g('tgK'),p=g('tgP'),c=g('tgC'),fa=g('tgF');
     if(!(k>=800&&k<=8000)){$('#shErr').textContent='Enter a calorie target between 800 and 8,000.';return}if([p,c,fa].some(x=>!(x>=0&&x<1000))){$('#shErr').textContent='Enter protein, carbs and fat in grams.';return}
     FT=Object.assign(FT,{k,p,c,f:fa,band:+$('#tgB').value||10,set:true});ftSave();shClose();toast('Targets saved');render()}});
+
+/* Swipe left on a logged food to delete it: a short swipe shows Delete, a long swipe deletes straight away. Undo for 5 seconds. */
+let fsw=null,fswOpen=null,fswSkip=0,fUndo=null;
+function fswClose(el,anim){if(!el)return;el.style.transition=anim===false?'':'transform .2s';el.style.transform='';el.parentNode&&el.parentNode.classList.remove('open');if(fswOpen===el)fswOpen=null}
+function fSwipeDel(id,el){const dt=fDate,arr=FDIARY[dt]||[],i=arr.findIndex(x=>x.id===id);if(i<0)return;const e=arr[i];
+  const go=()=>{arr.splice(i,1);if(!arr.length)delete FDIARY[dt];fdSave();fswOpen=null;renderLog();fUndoShow(e,dt,i)};
+  const row=el?el.closest('.fsw'):document.querySelector(`.fsw [data-foent="${CSS.escape(id)}"]`)?.closest('.fsw');
+  if(row&&!matchMedia('(prefers-reduced-motion: reduce)').matches){row.style.transition='height .18s,opacity .18s';row.style.height=row.offsetHeight+'px';requestAnimationFrame(()=>{row.style.height='0';row.style.opacity='0'});setTimeout(go,180)}else go()}
+function fUndoShow(e,dt,i){let b=document.getElementById('fundo');if(!b){b=document.createElement('div');b.id='fundo';b.setAttribute('role','status');b.innerHTML='<span></span><button type="button">Undo</button>';document.body.appendChild(b);
+    b.querySelector('button').onclick=()=>{if(!fUndo)return;const u=fUndo;fUndo=null;const a=FDIARY[u.dt]=FDIARY[u.dt]||[];a.splice(Math.min(u.i,a.length),0,u.e);fdSave();renderLog();b.classList.remove('show')}}
+  fUndo={e,dt,i};b.querySelector('span').textContent=`Removed ${e.name}`;b.classList.add('show');clearTimeout(fUndoShow.t);fUndoShow.t=setTimeout(()=>{b.classList.remove('show');fUndo=null},5000)}
+document.addEventListener('touchstart',ev=>{const el=ev.target.closest&&ev.target.closest('#v-log .fsw .fent');
+  if(fswOpen&&el!==fswOpen&&!ev.target.closest('.fswdel')){fswClose(fswOpen);fswSkip=Date.now()}
+  if(!el||ev.touches.length!==1){fsw=null;return}fsw={el,x:ev.touches[0].clientX,y:ev.touches[0].clientY,dx:0,lock:null,base:fswOpen===el?-88:0}},{passive:true});
+document.addEventListener('touchmove',ev=>{if(!fsw)return;const dx=ev.touches[0].clientX-fsw.x,dy=ev.touches[0].clientY-fsw.y;
+  if(fsw.lock===null){if(Math.abs(dx)<8&&Math.abs(dy)<8)return;fsw.lock=Math.abs(dx)>Math.abs(dy)?'x':'y'}
+  if(fsw.lock!=='x')return;if(ev.cancelable)ev.preventDefault();const w=fsw.el.offsetWidth;fsw.dx=Math.max(-w,Math.min(0,fsw.base+dx));
+  fsw.el.style.transition='';fsw.el.style.transform=`translateX(${fsw.dx}px)`;fsw.el.parentNode.classList.toggle('open',fsw.dx<-4);fsw.el.parentNode.classList.toggle('far',fsw.dx<-w*0.55)},{passive:false});
+document.addEventListener('touchend',()=>{if(!fsw)return;const f=fsw;fsw=null;if(f.lock!=='x')return;fswSkip=Date.now();const w=f.el.offsetWidth;
+  if(f.dx<-w*0.55){f.el.style.transition='transform .15s';f.el.style.transform=`translateX(${-w}px)`;fSwipeDel(f.el.dataset.foent,f.el)}
+  else if(f.dx<-44){if(fswOpen&&fswOpen!==f.el)fswClose(fswOpen);f.el.style.transition='transform .2s';f.el.style.transform='translateX(-88px)';f.el.parentNode.classList.add('open');f.el.parentNode.classList.remove('far');fswOpen=f.el}
+  else{f.el.parentNode.classList.remove('far');fswClose(f.el)}});
+document.addEventListener('touchcancel',()=>{if(fsw){fswClose(fsw.el);fsw=null}});
+/* the tap that ends a swipe, or closes an open row, shouldn't also open the food */
+document.addEventListener('click',ev=>{if(Date.now()-fswSkip<350&&ev.target.closest&&ev.target.closest('#v-log .fent')){ev.stopPropagation();ev.preventDefault()}
+  else if(fswOpen&&ev.target.closest&&ev.target.closest('#v-log .fent')===fswOpen){ev.stopPropagation();ev.preventDefault();fswClose(fswOpen)}},true);
 
 /* FOOD-JS-END */
 /* ---------- DATA ---------- */
