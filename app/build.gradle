@@ -12,8 +12,8 @@ android {
         applicationId 'com.jj.tracker'
         minSdk 26
         targetSdk 34
-        versionCode 37
-        versionName '4.17'
+        versionCode 38
+        versionName '4.18'
     }
 
     // A fixed signing key, so every new build installs over the old one
