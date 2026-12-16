@@ -183,7 +183,7 @@ public class MainActivity extends Activity {
                         if (!m.equals("GET") && !m.equals("POST") && !m.equals("DELETE")) throw new Exception("method");
                         c = (HttpURLConnection) u.openConnection();
                         c.setConnectTimeout(15000);
-                        c.setReadTimeout(20000);
+                        c.setReadTimeout(45000); // Open Food Facts' name search can be slow
                         c.setRequestMethod(m);
                         JSONObject h = new JSONObject(headersJson == null || headersJson.isEmpty() ? "{}" : headersJson);
                         Iterator<String> it = h.keys();

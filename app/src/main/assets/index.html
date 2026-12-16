@@ -1247,12 +1247,13 @@ const fx={group:null,members:[],reqs:[],stats:{},weeks:{},msgs:[],err:'',loaded:
 /* ----- network: the Android app sends requests natively; the iPhone/web version uses fetch ----- */
 const netCb={};let netN=0;
 window.__jjNet=(id,st,txt)=>{const f=netCb[id];if(f){delete netCb[id];f(st,txt)}};
-function net(method,url,body,hdr){hdr=Object.assign({},hdr||{});let b=null;
+function net(method,url,body,hdr,wait){hdr=Object.assign({},hdr||{});let b=null;wait=wait||30000;
   if(body!=null){if(typeof body==='string')b=body;else{b=JSON.stringify(body);if(!hdr['Content-Type'])hdr['Content-Type']='application/json'}}
   const parse=(st,txt)=>{let j=null;try{j=txt?JSON.parse(txt):null}catch(e){}return{st:+st||0,j}};
-  if(window.JJ&&window.JJ.http)return new Promise(res=>{const id='n'+(++netN),to=setTimeout(()=>{if(netCb[id]){delete netCb[id];res({st:0,j:null})}},30000);
+  if(window.JJ&&window.JJ.http)return new Promise(res=>{const id='n'+(++netN),to=setTimeout(()=>{if(netCb[id]){delete netCb[id];res({st:0,j:null,timeout:true})}},wait);
     netCb[id]=(st,txt)=>{clearTimeout(to);res(parse(st,txt))};try{JJ.http(id,method,url,JSON.stringify(hdr),b==null?'':b)}catch(e){clearTimeout(to);delete netCb[id];res({st:0,j:null})}});
-  return fetch(url,{method,headers:hdr,body:b}).then(async r=>parse(r.status,await r.text())).catch(()=>({st:0,j:null}))}
+  const ac=window.AbortController?new AbortController():null,t0=Date.now(),to=ac?setTimeout(()=>ac.abort(),wait):0;
+  return fetch(url,{method,headers:hdr,body:b,signal:ac?ac.signal:undefined}).then(async r=>{clearTimeout(to);return parse(r.status,await r.text())}).catch(()=>{clearTimeout(to);return{st:0,j:null,timeout:Date.now()-t0>=wait-50}})}
 
 /* ----- sign-in: an anonymous account per phone; your identity in the group is your encryption key ----- */
 async function fbAuth(){if(fbTok&&fbTok.exp>Date.now()+6e4)return fbTok.t;
@@ -1754,20 +1755,27 @@ function offProduct(p,code){if(!p)return null;const n=p.nutriments||{},num_=v=>v
 const OFF_FIELDS='code,product_name,product_name_en,generic_name,brands,serving_size,serving_quantity,nutriments';
 async function offLookup(code){const tries=[code];if(/^\d{12}$/.test(code))tries.push('0'+code);
   for(const c of tries){if(OFFC[c]&&Date.now()-OFFC[c].at<30*864e5)return OFFC[c].none?null:OFFC[c].p;
-    const r=await net('GET',`${OFF}/api/v2/product/${c}.json?fields=${OFF_FIELDS}&lc=en&cc=gb&app_name=GymTracker`,null,{'User-Agent':OFF_UA()});
-    if(r.st===0)throw new Error('offline');
+    const r=await net('GET',`${OFF}/api/v2/product/${c}.json?fields=${OFF_FIELDS}&lc=en&cc=gb&app_name=GymTracker`,null,{'User-Agent':OFF_UA()},30000);
+    if(r.st===0)throw new Error(r.timeout?'timeout':'offline');
     if(r.st===200&&r.j&&r.j.status===1&&r.j.product){const p=offProduct(r.j.product,c);OFFC[c]={p,at:Date.now()};offcSave();return p}
     if(r.st===404||(r.j&&r.j.status===0)){OFFC[c]={none:1,at:Date.now()};offcSave();continue}
     throw new Error('off'+r.st)}
   return null}
-const offRate=[];
-async function offSearch(q){const now=Date.now();while(offRate.length&&now-offRate[0]>6e4)offRate.shift();if(offRate.length>=8)throw new Error('slow');offRate.push(now);
+const offRate=[],offSCache={};
+/* Open Food Facts' name search can be slow on a search it hasn't seen recently, so wait up to 45 seconds,
+   retry once if it times out or is busy, and remember results for 10 minutes. */
+async function offGet(u){let last;for(let i=0;i<2;i++){const r=await net('GET',u,null,{'User-Agent':OFF_UA()},45000);
+    if(r.st===200&&r.j)return r.j;last=r;if(r.st===0&&!r.timeout&&navigator.onLine===false)break;if(r.st&&r.st<500&&r.st!==429)break;if(i===0)await new Promise(ok=>setTimeout(ok,r.st===429?4000:1500))}
+  throw new Error(last.st===0?(last.timeout?'timeout':navigator.onLine===false?'offline':'timeout'):last.st===429?'busy':'off'+last.st)}
+async function offSearch(q){const ck=key(q);if(offSCache[ck]&&Date.now()-offSCache[ck].at<10*6e4)return offSCache[ck].res;
+  const now=Date.now();while(offRate.length&&now-offRate[0]>6e4)offRate.shift();if(offRate.length>=4)throw new Error('slow');offRate.push(now);
   const base=`${OFF}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=24&sort_by=unique_scans_n&fields=${OFF_FIELDS}&lc=en`;
-  const get=async u=>{const r=await net('GET',u,null,{'User-Agent':OFF_UA()});if(r.st===0)throw new Error('offline');if(r.st!==200||!r.j)throw new Error('off'+r.st);return(r.j.products||[]).map(p=>offProduct(p,p.code)).filter(p=>p&&p.n.k!=null&&p.hasName)};
+  const get=async u=>((await offGet(u)).products||[]).map(p=>offProduct(p,p.code)).filter(p=>p&&p.n.k!=null&&p.hasName);
   let out=await get(base+'&tagtype_0=countries&tag_contains_0=contains&tag_0=united-kingdom');
-  if(out.length<5){const more=await get(base).catch(()=>[]);for(const p of more)if(!out.some(x=>x.code===p.code))out.push(p)}
-  return out.slice(0,24)}
-function offErr(e){const m=e&&e.message;return m==='offline'?'You’re offline. Your saved foods still work.':m==='slow'?'Lots of searches in a row. Wait a minute and try again.':'Open Food Facts didn’t respond. Try again, or add it as a new food.'}
+  if(out.length<3){const more=await get(base).catch(()=>[]);for(const p of more)if(!out.some(x=>x.code===p.code))out.push(p)}
+  out=out.slice(0,24);offSCache[ck]={at:Date.now(),res:out};return out}
+function offErr(e){const m=e&&e.message;return m==='offline'?'You’re offline. Your saved foods still work.':m==='slow'?'That’s a lot of searches in a minute (Open Food Facts allows about 10). Wait a moment and try again.':
+  m==='timeout'?'Open Food Facts took too long to answer. Try again in a moment, or add it as a new food.':m==='busy'?'Open Food Facts is busy right now. Wait a minute and try again.':`Open Food Facts didn’t respond (${String(m||'').replace('off','error ')}). Try again, or add it as a new food.`}
 
 /* ----- scanning ----- */
 async function scanCode(){if(window.JJ&&JJ.scanBarcode)return new Promise(res=>{let done=false;const fin=v=>{if(!done){done=true;res(v)}};window.__jjScan=fin;try{JJ.scanBarcode()}catch(e){fin('!')}});
@@ -1951,7 +1959,7 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('button,[
     r.name=r.name.trim();const i=RECIPES.findIndex(x=>x.id===r.id);if(i>=0)RECIPES[i]=r;else RECIPES.push(r);recSave();recEdit=null;fdv='recipes';toast('Recipe saved');renderLog()}
   else if(d.forecdup!==undefined){syncRecFields();recEdit=Object.assign(JSON.parse(JSON.stringify(recEdit)),{id:uid('rc'),name:recEdit.name+' (copy)'});toast('Copy made. Change it and save.');renderLog()}
   else if(d.forecrm!==undefined){if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Tap again to delete';return}RECIPES=RECIPES.filter(x=>x.id!==recEdit.id);recSave();recEdit=null;fdv='recipes';toast('Recipe deleted');renderLog()}});
-async function runOffSearch(){const q=fAdd.q.trim();if(q.length<2)return;offBusy=true;fAdd.err='';refreshAdd();
+async function runOffSearch(){if(offBusy)return;const qi=$('#foQ');if(qi)fAdd.q=qi.value;const q=fAdd.q.trim();if(q.length<2)return;offBusy=true;fAdd.err='';refreshAdd();
   try{fAdd.off=await offSearch(q);fAdd.offQ=q}catch(e){fAdd.err=offErr(e)}offBusy=false;refreshAdd()}
 document.addEventListener('input',ev=>{const t=ev.target;
   if(t.id==='foQ'&&fAdd){fAdd.q=t.value;fAdd.off=null;fAdd.err='';refreshAdd()}
@@ -1959,7 +1967,7 @@ document.addEventListener('input',ev=>{const t=ev.target;
 document.addEventListener('change',async ev=>{const t=ev.target;
   if(t.id==='nfPhoto'&&t.files&&t.files[0]){try{nf.photo=await shrinkPhoto(t.files[0]);$('#nfPhotoLbl').textContent='Photo added.'}catch(e){$('#nfPhotoLbl').textContent='That photo couldn’t be used.'}}});
 document.addEventListener('submit',ev=>{const f=ev.target;
-  if(f.id==='foSearch'){ev.preventDefault();fAdd.q=$('#foQ').value;const loc=localMatches(fAdd.q);if(fAdd.q.trim().length>=2)runOffSearch();else refreshAdd()}
+  if(f.id==='foSearch'){ev.preventDefault();fAdd.q=$('#foQ').value;if(fAdd.q.trim().length>=2)runOffSearch();else refreshAdd()}
   if(f.id==='foCodeF'){ev.preventDefault();const c=$('#foCode').value.replace(/\D/g,'');if(c.length<8){$('#shErr').textContent='Barcodes have 8 to 14 digits.';return}const r=scanRes;scanRes=null;r&&r(c)}
   if(f.id==='foNew'){ev.preventDefault();saveNF()}
   if(f.id==='foQuick'){ev.preventDefault();const g=id=>{const v=parseFloat(($('#'+id).value||'').replace(',','.'));return v>0?v:0},k=g('qaK');if(!(k>0)){$('#shErr').textContent='Enter the calories.';return}
