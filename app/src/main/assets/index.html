@@ -1705,7 +1705,7 @@ function localList(loc){if(!loc.length)return fAdd.q?'':'<p class="mute fsmall">
   return `<p class="flh">${fAdd.q?'Your foods':'Recent'}</p>`+loc.map(x=>x.type==='r'?`<button class="frw" data-forec="${esc(x.r.id)}"><span><b>${esc(x.r.name)}</b><small>Recipe · ${fmtK(recPer(x.r).k)} kcal per serving</small></span><span class="fadd">+</span></button>`
     :`<button class="frw" data-fofood="${esc(x.f.id)}"><span><b>${esc(x.f.name)}</b><small>${esc([x.f.brand,x.f.serv?`${fmtK(scaleN(x.f.n,x.f.serv).k)} kcal per ${x.f.servName||x.f.serv+'g'}`:`${fmtK(x.f.n.k)} kcal per 100g`].filter(Boolean).join(' · '))}</small></span><span class="fadd">+</span></button>`).join('')}
 function offListHtml(){const a=fAdd;if(!a)return'';if(offBusy)return'<p class="mute fsmall">Searching Open Food Facts…</p>';if(a.err)return`<p class="imerr">${esc(a.err)}</p>`;
-  if(!a.off)return a.q?`<button class="btn" data-fooffq>Search Open Food Facts for “${esc(a.q)}”</button>`:'';
+  if(!a.off)return a.q.trim().length>=2?`<p class="mute fsmall">Press Search to look in Open Food Facts too.</p>`:'';
   if(!a.off.length)return`<p class="mute fsmall">Nothing found for “${esc(a.offQ)}”. Try fewer words, or add it as a new food.</p>`;
   return `<p class="flh">From Open Food Facts</p>`+a.off.map((p,i)=>`<button class="frw" data-fooff="${i}"><span><b>${esc(p.name)}</b><small>${esc([p.brand,`${fmtK(p.n.k)} kcal per 100g`].filter(Boolean).join(' · '))}</small></span><span class="fadd">+</span></button>`).join('')+
     `<p class="mute fsmall">Data from Open Food Facts. Check it matches the label.</p>`}
@@ -1764,8 +1764,8 @@ async function offLookup(code){const tries=[code];if(/^\d{12}$/.test(code))tries
 const offRate=[],offSCache={};
 /* Open Food Facts' name search can be slow on a search it hasn't seen recently, so wait up to 45 seconds,
    retry once if it times out or is busy, and remember results for 10 minutes. */
-async function offGet(u){let last;for(let i=0;i<2;i++){const r=await net('GET',u,null,{'User-Agent':OFF_UA()},45000);
-    if(r.st===200&&r.j)return r.j;last=r;if(r.st===0&&!r.timeout&&navigator.onLine===false)break;if(r.st&&r.st<500&&r.st!==429)break;if(i===0)await new Promise(ok=>setTimeout(ok,r.st===429?4000:1500))}
+async function offGet(u){let last;for(let i=0;i<3;i++){const r=await net('GET',u,null,{'User-Agent':OFF_UA()},45000);
+    if(r.st===200&&r.j)return r.j;last=r;if(r.st===0&&!r.timeout&&navigator.onLine===false)break;if(r.st&&r.st<500&&r.st!==429)break;if(i<2)await new Promise(ok=>setTimeout(ok,r.st===429?4000:i===0?1500:3500))}
   throw new Error(last.st===0?(last.timeout?'timeout':navigator.onLine===false?'offline':'timeout'):last.st===429?'busy':'off'+last.st)}
 async function offSearch(q){const ck=key(q);if(offSCache[ck]&&Date.now()-offSCache[ck].at<10*6e4)return offSCache[ck].res;
   const now=Date.now();while(offRate.length&&now-offRate[0]>6e4)offRate.shift();if(offRate.length>=4)throw new Error('slow');offRate.push(now);
@@ -1928,7 +1928,6 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('button,[
   else if(d.foscanx!==undefined){scanStop&&scanStop();const r=scanRes;scanRes=null;shClose();r&&r('')}
   else if(d.fonew!==undefined){if(!fAdd)addCtx(defaultMeal(),'log');newFoodSheet({})}
   else if(d.foquick!==undefined)quickSheet();
-  else if(d.fooffq!==undefined)runOffSearch();
   else if(d.fooff){const p=fAdd&&fAdd.off&&fAdd.off[+d.fooff];if(p)foodSheet(p)}
   else if(d.fofood){const f=FOODS.find(x=>x.id===d.fofood);if(f)foodSheet(f)}
   else if(d.forec){const r=RECIPES.find(x=>x.id===d.forec);if(r){if(!fAdd)addCtx(defaultMeal(),'log');recipeSheet(r)}}
