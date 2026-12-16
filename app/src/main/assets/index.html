@@ -407,6 +407,13 @@ main.wrap.chatmode{padding-bottom:0}
 .frecgo{color:var(--mute);font-size:22px}
 .frecex{margin:14px 0 4px;display:grid;gap:12px}.frecex b{font-size:15px}
 .frecex ol{margin:4px 0 0;padding:0 0 0 22px;color:var(--mute);font-size:14px;display:grid;gap:2px}
+#fptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);z-index:45;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:99px;background:var(--pop);color:var(--ink);font-size:14px;font-weight:600;box-shadow:0 4px 14px var(--shp);transform:translate(-50%,-60px);opacity:0;pointer-events:none}
+#fptr .fptri{color:var(--acc);font-size:16px;transition:transform .2s;display:inline-block}
+#fptr[data-st="go"] .fptri{transform:rotate(180deg)}
+#fptr[data-st="busy"] .fptri{animation:fptrspin .8s linear infinite}#fptr[data-st="busy"] .fptri::before{content:''}
+#fptr[data-st="done"] .fptri{color:var(--up)}#fptr[data-st="err"] .fptri{color:var(--b3)}
+@keyframes fptrspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#fptr .fptri{animation:none!important}}
 
 /* SOCIAL-CSS-END */
 /* FOOD-CSS-BEGIN */
@@ -1578,16 +1585,16 @@ function updBadge(){const b=$('#fbadge');if(!b)return;const n=SS.gid?fx.msgs.fil
 
 /* ----- group voice: Normal, or Gremlin (cheeky). Chosen by an admin for the whole group. ----- */
 const VOICE={
- normal:{moreSess:['{n} went to the gym more times than you last week. Get cracking.','{n} trained {a} times last week to your {b}. Time to catch up.','{n} beat you on sessions last week, {a} to {b}.'],
-  lessSess:['You out-trained {n} last week: {b} sessions to {a}.'],
+ normal:{moreSess:['{n} went to the gym more times than you last week. Get cracking.','Last week {n} trained {as} to your {b}. Time to catch up.','{n} beat you on sessions last week, {a} to {b}.'],
+  lessSess:['You out-trained {n} last week: {bs} to {a}.'],
   liftMore:['{n} {verb} {d}kg more than you this week: {a}kg vs {b}kg.'],liftMoreGen:['{n} lifted {d}kg more than you on {ex} this week: {a}kg vs {b}kg.'],
   liftLess:['You out-lifted {n} on {ex} this week: {b}kg vs {a}kg.'],pb:['{n} hit a new PB: {Ex} {kg}kg × {r}.'],
   progMe:['You beat {n} on {ex} progress: {b} vs {a} this month.'],progThem:['{n} is improving faster on {ex}: {a} vs {b} this month.'],
   streak:['{n}’s on a {s}-day streak.'],idle:['{n} hasn’t trained this week yet.'],
   chatPB:['{n} hit a PB: {Ex} {kg}kg × {r}'],goose:['{n} nudged {t}'],gooseBtn:'Nudge',gooseToast:'You nudged {t}',gooseLimit:'That’s all 5 nudges for today',gooseLeft:'{k} nudges left today',
   emptyChat:'No messages yet. Say hello.',noNotes:'Notes appear here once friends have logged workouts this week.'},
- gremlin:{moreSess:['{n} has goosed you, {a} sessions to {b}. Get your boots on.','{n} trained {a} times last week. You managed {b}. Pathetic.','{n} out-trained you {a} to {b}. You gonna take that?','Last week: {n} {a}, you {b}. Get off the couch.'],
-  lessSess:['You goosed {n}, {b} sessions to {a}. Go tell them. Loudly.','You out-trained {n} last week, {b} to {a}. Rub it in.','{b} sessions to {n}’s {a}. You’re the boss now.'],
+ gremlin:{moreSess:['{n} goosed you last week, {as} to {b}. Get your boots on.','{n} trained {at} last week. You managed {b}. Pathetic.','{n} out-trained you last week, {a} to {b}. You gonna take that?','Last week: {n} {a}, you {b}. Get off the couch.'],
+  lessSess:['You goosed {n} last week, {bs} to {a}. Go tell them. Loudly.','You out-trained {n} last week, {b} to {a}. Rub it in.','Last week: {bs} to {n}’s {a}. You’re the boss now.'],
   liftMore:['{n} {verb} {d}kg more than you. {a} to your {b}. They’re laughing about it. Probably.','{n} {verb} {a}kg. You {verb} {b}kg. Embarrassing.','{n} {verb} {d}kg more than you this week. Step it up.'],
   liftMoreGen:['{n} out-lifted you on {ex} by {d}kg. {a} to your {b}. Step it up.','{n} beat you on {ex}, {a}kg to {b}kg. Shameful.'],
   liftLess:['You out-lifted {n} on {ex} by {dd}kg. Rub it in. Go on.','{b}kg to {n}’s {a}kg on {ex}. You’re an animal.','You beat {n} on {ex}, {b} to {a}. Make sure they know.'],
@@ -1612,11 +1619,12 @@ function goosesLeft(){const g=SS.goose||{};return g.day===today()?Math.max(0,GOO
 const LIFT_VERB=[[/bench/,'benched'],[/squat/,'squatted'],[/deadlift/,'deadlifted'],[/overhead press|shoulder press|military/,'pressed']];
 function weekOf(s,X){if(!s)return null;if(s.wk===X)return s.cur;if(addDays(s.wk,-7)===X&&s.prev)return s.prev;return null}
 function pick(arr,seed){let h=0;for(const c of seed)h=(h*31+c.charCodeAt(0))>>>0;return arr[h%arr.length]}
+const sessW=(a,b)=>({as:a+(a===1?' session':' sessions'),bs:b+(b===1?' session':' sessions'),at:a===1?'once':a+' times'});
 function notes(){usedLines.clear();const W=monday(today()),L7=addDays(W,-7),me=mySummary(),out=[],nm=id=>(fx.members.find(m=>m._id===id)||{}).name||'A friend',day=today();
   const others=Object.keys(fx.weeks).filter(id=>id!==SS.uid&&fx.members.some(m=>m._id===id));
   for(const id of others){const s=fx.weeks[id],n=nm(id),wl=weekOf(s,L7),wc=weekOf(s,W),sd=day+n;
-    if(wl&&wl.s!=null&&me.prev.s!=null){if(wl.s>me.prev.s)out.push({p:3,i:'flame',t:L('moreSess',{n,a:wl.s,b:me.prev.s},sd)});
-      else if(wl.s<me.prev.s)out.push({p:1,i:'trophy',t:L('lessSess',{n,a:wl.s,b:me.prev.s},sd)})}
+    if(wl&&wl.s!=null&&me.prev.s!=null){if(wl.s>me.prev.s)out.push({p:3,i:'flame',t:L('moreSess',{n,a:wl.s,b:me.prev.s,...sessW(wl.s,me.prev.s)},sd)});
+      else if(wl.s<me.prev.s)out.push({p:1,i:'trophy',t:L('lessSess',{n,a:wl.s,b:me.prev.s,...sessW(wl.s,me.prev.s)},sd)})}
     if(wc&&wc.lifts&&me.cur.lifts)for(const ex in wc.lifts){const mine=Object.keys(me.cur.lifts).find(x=>key(x)===key(ex));if(!mine)continue;const a=wc.lifts[ex][0],b=me.cur.lifts[mine][0],d=Math.round((a-b)*10)/10;
       const verb=(LIFT_VERB.find(([re])=>re.test(key(ex)))||[])[1],v={n,a,b,d,dd:Math.round((b-a)*10)/10,verb,ex:ex.toLowerCase(),Ex:ex};
       if(d>0)out.push({p:3,i:'barbell',t:L(verb?'liftMore':'liftMoreGen',v,sd+ex)});else if(d<0)out.push({p:2,i:'trophy',t:L('liftLess',v,sd+ex)})}
@@ -1790,6 +1798,26 @@ async function fBadgeCheck(force){if(!SOC||!SS.gid||SS.pending||fLoading||fBadge
 setTimeout(()=>fBadgeCheck(true),2500);
 setInterval(()=>{if(view!=='friends')fBadgeCheck()},90e3);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)fBadgeCheck()});
+/* Pull down at the top of the Friends tab to refresh everyone's stats, sessions and routines.
+   Also refreshes when you switch to the Friends tab. */
+let ptr=null,ptrBusy=false;
+function ptrEl(){let e=document.getElementById('fptr');if(!e){e=document.createElement('div');e.id='fptr';e.setAttribute('role','status');e.setAttribute('aria-live','polite');
+  e.innerHTML='<span class="fptri" aria-hidden="true">↓</span><span class="fptrt">Pull to refresh</span>';document.body.appendChild(e)}return e}
+function ptrShow(px,state){const e=ptrEl();e.querySelector('.fptri').textContent=state==='busy'?'↻':state==='done'?'✓':state==='err'?'!':'↓';e.style.transform=`translate(-50%,${Math.round(px-56)}px)`;e.style.opacity=Math.min(1,px/40);e.dataset.st=state;
+  e.querySelector('.fptrt').textContent=state==='go'?'Release to refresh':state==='busy'?'Refreshing…':state==='done'?'Up to date':state==='err'?'Couldn’t refresh':'Pull to refresh'}
+function ptrHide(){const e=document.getElementById('fptr');if(e){e.style.transition='transform .25s,opacity .25s';e.style.transform='translate(-50%,-60px)';e.style.opacity=0;setTimeout(()=>{e.style.transition=''},260)}}
+async function ptrRun(){if(ptrBusy)return;ptrBusy=true;ptrShow(64,'busy');const e=ptrEl();e.style.transition='transform .2s';
+  for(let i=0;i<40&&fLoading;i++)await new Promise(r=>setTimeout(r,150));
+  fx.err='';await socRefresh(false);await weekUpload(true).catch(()=>{});if(view==='friends')renderFriends();
+  ptrShow(64,fx.err?'err':'done');setTimeout(()=>{ptrHide();ptrBusy=false},fx.err?1600:900)}
+document.addEventListener('touchstart',ev=>{if(view!=='friends'||!SS.gid||ptrBusy||fView==='chat'||!$('#sh').hidden||window.scrollY>2||ev.touches.length!==1){ptr=null;return}
+  ptr={y:ev.touches[0].clientY,x:ev.touches[0].clientX,d:0}},{passive:true});
+document.addEventListener('touchmove',ev=>{if(!ptr)return;const dy=ev.touches[0].clientY-ptr.y,dx=Math.abs(ev.touches[0].clientX-ptr.x);
+  if(dy<=0||window.scrollY>2||dx>dy){if(ptr.d)ptrHide();ptr.d=0;return}
+  ptr.d=Math.min(110,dy*0.5);ptrShow(ptr.d,ptr.d>=64?'go':'pull');if(ev.cancelable)ev.preventDefault()},{passive:false});
+document.addEventListener('touchend',()=>{if(!ptr)return;const d=ptr.d;ptr=null;if(d>=64)ptrRun();else if(d)ptrHide()});
+document.addEventListener('touchcancel',()=>{if(ptr&&ptr.d)ptrHide();ptr=null});
+addEventListener('hashchange',()=>{if(location.hash==='#friends'&&SS.gid&&Date.now()-(fTick.last||0)>15e3){fTick.last=Date.now();socRefresh(true)}});
 
 /* SOCIAL-JS-END */
 /* FOOD-JS-BEGIN */
