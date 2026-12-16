@@ -90,9 +90,9 @@ public class MainActivity extends Activity {
                 Intent i = new Intent(Intent.ACTION_GET_CONTENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 i.setType("*/*");
-                i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"text/csv", "text/comma-separated-values", "text/plain", "application/csv", "application/vnd.ms-excel", "application/octet-stream"});
+                i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"text/csv", "text/comma-separated-values", "text/plain", "application/csv", "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/octet-stream"});
                 try {
-                    startActivityForResult(Intent.createChooser(i, "Choose your Hevy export"), FILE_CODE);
+                    startActivityForResult(Intent.createChooser(i, "Choose your export file"), FILE_CODE);
                 } catch (Exception e) {
                     fileCb = null;
                     return false;
