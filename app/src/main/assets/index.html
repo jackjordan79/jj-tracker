@@ -396,6 +396,13 @@ main.wrap.chatmode{padding-bottom:0}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .cgoose,:root:not([data-theme=light]) .fgoose,:root:not([data-theme=light]) .fbn small,:root:not([data-theme=light]) .fvoice{color:#ffb340}}
 :root[data-theme=dark] .cgoose,:root[data-theme=dark] .fgoose,:root[data-theme=dark] .fbn small,:root[data-theme=dark] .fvoice{color:#ffb340}
 
+.frecrow{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:11px 0;background:none;border:0;border-top:1px solid var(--line);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.frecrow:first-child{border-top:0}.frecrow span:first-child{display:grid;gap:2px;min-width:0}
+.frecrow b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.frecrow small{font-size:13px;color:var(--mute)}
+.frecgo{color:var(--mute);font-size:22px}
+.frecex{margin:14px 0 4px;display:grid;gap:12px}.frecex b{font-size:15px}
+.frecex ol{margin:4px 0 0;padding:0 0 0 22px;color:var(--mute);font-size:14px;display:grid;gap:2px}
+
 /* SOCIAL-CSS-END */
 /* FOOD-CSS-BEGIN */
 .lseg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--line);border-radius:12px;padding:3px;margin:0 0 16px}
@@ -1459,11 +1466,45 @@ function workoutPBs(w){const out=[];for(const e of w.ex||[]){const best=Math.max
     const prev=D.w.filter(x=>x.id!==w.id&&(x.date<w.date||(x.date===w.date&&(x.t||0)<(w.t||0)))).flatMap(x=>(x.ex||[]).filter(y=>key(y.n)===key(e.n)).flatMap(y=>(y.s||[]).map(s=>num(s.w))));
     if(prev.length&&best>Math.max(...prev))out.push([e.n,best,num((e.s.find(s=>num(s.w)===best)||{}).r)])}return out}
 function myStreak(){const ds=new Set(D.w.map(w=>w.date));let d=today();if(!ds.has(d))d=addDays(d,-1);let n=0;while(ds.has(d)){n++;d=addDays(d,-1)}return n}
-function mySummary(){const W=monday(today()),cur=weekData(W),prev=weekData(addDays(W,-7)),sh=Object.assign({s:true,l:true,p:true},SS.share||{});
+function mySummary(){const W=monday(today()),cur=weekData(W),prev=weekData(addDays(W,-7)),sh=Object.assign({s:true,l:true,p:true,w:true,r:true},SS.share||{});
   let prog=null;if(sh.l){prog={};const from=addDays(W,-28),old={};
     for(const w of D.w.filter(w=>w.date>=from&&w.date<W))for(const e of w.ex||[])for(const s of e.s||[]){const v=e1(num(s.w),num(s.r));if(num(s.r)>0&&v>(old[key(e.n)]||0))old[key(e.n)]=v}
     for(const n in cur.lifts){const b=old[key(n)];if(b){const c=e1(cur.lifts[n][0],cur.lifts[n][1]);prog[n]=Math.round((c/b-1)*100)}}}
-  return{wk:W,cur:{s:sh.s?cur.s:null,lifts:sh.l?cur.lifts:null,pbs:sh.p?cur.pbs:null},prev:{s:sh.s?prev.s:null,lifts:sh.l?prev.lifts:null},prog,streak:sh.s?myStreak():null}}
+  return{wk:W,cur:{s:sh.s?cur.s:null,lifts:sh.l?cur.lifts:null,pbs:sh.p?cur.pbs:null},prev:{s:sh.s?prev.s:null,lifts:sh.l?prev.lifts:null},prog,streak:sh.s?myStreak():null,rec:sh.w?myRecent():null,rts:sh.r?myRoutines():null}}
+/* Your saved routines, so friends can look at them and copy them. */
+function myRoutines(){return D.r.slice(0,40).map(r=>({n:String(r.name||'').slice(0,60),ex:(r.ex||[]).filter(e=>String(e.n||'').trim()).map(e=>{const o={n:String(e.n).slice(0,60),s:Math.max(1,Math.min(20,num(e.sets)||3)),rg:Array.isArray(e.rg)?e.rg:DEF_RG};if(Array.isArray(e.pr)&&e.pr.length)o.pr=e.pr;return o})})).filter(r=>r.n.trim()&&r.ex.length)}
+function frRoutines(id){const w=fx.weeks[id];return w&&Array.isArray(w.rts)?w.rts.filter(r=>r&&r.n&&Array.isArray(r.ex)):[]}
+/* Save a friend's routine or session as one of your routines. Names never clash with your own. */
+function saveAsRoutine(name,who,ex){let n=String(name||'Workout').trim()||'Workout';const has=x=>D.r.some(r=>String(r.name||'').trim().toLowerCase()===x.toLowerCase());
+  if(has(n))n=`${n} (${who})`;let k=2,b=n;while(has(n))n=`${b} ${k++}`;
+  const o={id:uid('r'),name:n,ex:ex.map(e=>{const x={n:e.n,sets:e.s,rg:e.rg};if(e.pr)x.pr=e.pr.map(p=>[...p]);return x})};put('r',o);toast(`Saved to your routines as “${n}”`)}
+function exLine(e){return `${e.s} set${e.s===1?'':'s'} · ${e.pr?e.pr.map(rgTxt).join(', '):rgTxt(e.rg)} reps`}
+function frtsHtml(){const ms=fx.members.filter(m=>m._id!==SS.uid);
+  return fHead('Friends’ saved routines','home')+`<div class="card fcard">${ms.length?ms.map(m=>{const n=frRoutines(m._id).length;return `<button class="frecrow" data-fv="frts:${esc(m._id)}"><span><b>${esc(m.name)}</b><small>${n?`${n} routine${n===1?'':'s'}`:'Nothing shared yet'}</small></span><span class="frecgo" aria-hidden="true">›</span></button>`}).join(''):'<p class="mute">No one else is in the group yet.</p>'}</div><p class="mute fsmall">Friends need Gym Tracker 4.13 or later, with “Your routines” turned on in their Friends settings.</p>`}
+function frtsOne(id){const m=fx.members.find(x=>x._id===id),R=frRoutines(id);if(!m)return frtsHtml();
+  return fHead(`${m.name}’s routines`,'frts')+`<div class="card fcard">${R.length?R.map((r,i)=>`<button class="frecrow" data-frt="${esc(id)}.${i}"><span><b>${esc(r.n)}</b><small>${r.ex.length} exercise${r.ex.length===1?'':'s'} · ${esc(r.ex.slice(0,3).map(e=>e.n).join(', '))}${r.ex.length>3?'…':''}</small></span><span class="frecgo" aria-hidden="true">›</span></button>`).join(''):`<p class="mute">${esc(m.name)} hasn’t shared any routines yet.</p>`}</div>`}
+function frtSheet(id,i){const m=fx.members.find(x=>x._id===id),r=frRoutines(id)[i];if(!m||!r)return;
+  shOpen(`<h3>${esc(r.n)}</h3><p class="mute" style="margin-top:2px">${esc(m.name)}’s routine · ${r.ex.length} exercise${r.ex.length===1?'':'s'}</p>
+    <div class="frecex">${r.ex.map(e=>`<div><b>${esc(e.n)}</b><p class="mute">${esc(exLine(e))}</p></div>`).join('')}</div>
+    <button class="btn pri" data-frtsave="${esc(id)}.${i}">Save to my routines</button><button class="btn" data-shclose>Close</button>`)}
+/* Your sessions from the last 7 days, for friends' "Recent sessions". Only what's needed to show them. */
+function myRecent(){const from=addDays(today(),-6);
+  return D.w.filter(w=>w.date>=from&&w.date<=today()&&(w.ex||[]).some(e=>(e.s||[]).some(x=>num(x.r)>0))).sort((a,b)=>b.date.localeCompare(a.date)||(b.t||b.en||0)-(a.t||a.en||0)).slice(0,14)
+    .map(w=>{const o={id:w.id,d:w.date,n:String(w.name||'').slice(0,60),ex:(w.ex||[]).map(e=>[String(e.n||'').slice(0,60),(e.s||[]).filter(x=>num(x.r)>0).map(x=>[num(x.w),num(x.r)])]).filter(e=>e[0].trim()&&e[1].length)};
+      if(w.st&&w.en&&w.en>w.st&&w.en-w.st<6*36e5)o.m=Math.round((w.en-w.st)/6e4);if(w.t)o.t=w.t;return o})}
+function recentAll(){const from=addDays(today(),-6),out=[];
+  for(const id in fx.weeks){const r=fx.weeks[id]&&fx.weeks[id].rec;if(!Array.isArray(r))continue;if(id!==SS.uid&&!fx.members.some(m=>m._id===id))continue;
+    for(const x of r)if(x&&x.d>=from&&x.d<=today()&&Array.isArray(x.ex))out.push(Object.assign({who:id},x))}
+  return out.sort((a,b)=>b.d.localeCompare(a.d)||(b.t||0)-(a.t||0))}
+const recName=x=>x.n&&String(x.n).trim()?String(x.n).trim():'Workout';
+function recDay(d){const a=daysAgo(d);return a===0?'Today':a===1?'Yesterday':fmtD(d,{weekday:'long'})}
+function recentCard(){const R=recentAll();
+  return `<div class="card fcard frecent"><div class="fh"><h3>Recent sessions</h3><small>Last 7 days</small></div>${R.length?`<div>${R.map((x,i)=>`<button class="frecrow" data-frecs="${i}"><span><b>${esc(msgName(x.who))} · ${esc(recName(x))}</b><small>${esc(recDay(x.d))} · ${x.ex.length} exercise${x.ex.length===1?'':'s'}${x.m?` · ${x.m} min`:''}</small></span><span class="frecgo" aria-hidden="true">›</span></button>`).join('')}</div>`:'<p class="mute">No sessions in the last 7 days yet.</p>'}</div>`}
+function recentSheet(i){const x=recentAll()[i];if(!x)return;const sets=x.ex.reduce((a,e)=>a+e[1].length,0);
+  const st=s=>s[0]>0?`${kg(s[0])}kg × ${s[1]}`:`${s[1]} reps`;
+  shOpen(`<h3>${esc(recName(x))}</h3><p class="mute" style="margin-top:2px">${esc(msgName(x.who))} · ${esc(fmtD(x.d,{weekday:'long',day:'numeric',month:'long'}))}${x.m?` · ${x.m} min`:''} · ${sets} set${sets===1?'':'s'}</p>
+    <div class="frecex">${x.ex.map(e=>`<div><b>${esc(e[0])}</b><ol>${e[1].map(s=>`<li>${esc(st(s))}</li>`).join('')}</ol></div>`).join('')}</div>
+    ${x.who!==SS.uid?`<button class="btn pri" data-frecsave="${i}">Save as a routine</button>`:''}<button class="btn" data-shclose>Close</button>`)}
 async function weekUpload(force){if(!SS.gid||!SS.ring)return;const s=mySummary(),h=JSON.stringify(s);if(!force&&h===SS.weekHash&&Date.now()-(SS.weekAt||0)<6*36e5)return;
   const v=curV(),e=await seal(await gk(v),s,'week|'+SS.gid+'|'+SS.uid);await fsCommit([{set:`groups/${SS.gid}/weeks/${SS.uid}`,data:{v,iv:e.iv,ct:e.ct},ts:['at']}]);
   SS.weekHash=h;SS.weekAt=Date.now();ssave();fx.weeks[SS.uid]=s}
@@ -1609,6 +1650,8 @@ function friendsHtml(){const err=fx.err?`<p class="ferr" role="alert">${esc(fx.e
     <div class="tacts"><button class="btn" data-fcreate ${fBusy?'disabled':''}>${fBusy==='create'?'Creating…':'Create a group'}</button><button class="btn ghost" data-frec>Restore admin with a recovery code</button></div>
     <p class="mute fsmall">${icon('lock')} You’ll appear as “${esc(myName())}”. Tap your name at the top to change it.</p></div>`;
   if(fView==='chat')return chatHtml();
+  if(fView==='frts')return frtsHtml();
+  if(String(fView).startsWith('frts:'))return frtsOne(fView.slice(5));
   if(fView==='settings')return settingsHtml()+err;
   if(fView==='manage'&&SS.role==='admin')return manageHtml()+err;
   const b=board(),ns=notes(),last=fx.msgs[fx.msgs.length-1],unread=fx.msgs.filter(m=>m.at>(SS.seen||0)&&m.from!==SS.uid).length;
@@ -1617,6 +1660,8 @@ function friendsHtml(){const err=fx.err?`<p class="ferr" role="alert">${esc(fx.e
   ${SS.role==='admin'&&fx.reqs.length?`<button class="card freq" data-fv="manage"><b>${fx.reqs.length} ${fx.reqs.length===1?'person wants':'people want'} to join</b><span>Review</span></button>`:''}
   <div class="card fcard"><div class="fh"><h3>This week</h3><small>Mon–Sun</small></div><ol class="fboard">${b.map((r,i)=>`<li class="${r.id===SS.uid?'me':''}"><span class="fbn"><span>${i+1} · ${esc(r.name)}</span>${r.titles.length?`<small>${esc(r.titles.join(' · '))}</small>`:''}</span><span class="fbs">${r.s==null?'–':r.s+' session'+(r.s===1?'':'s')}${r.id!==SS.uid?`<button class="fgoose" data-fgoose="${esc(r.id)}" aria-label="${esc(L('gooseBtn'))} ${esc(r.name)}">${esc(L('gooseBtn'))}</button>`:''}</span></li>`).join('')}</ol>${b.length>1?`<p class="mute fsmall">${esc(L('gooseLeft',{k:goosesLeft()}))}</p>`:''}</div>
   ${ns.length?`<div class="card fcard fnotes">${ns.map(n=>`<p>${icon(n.i,n.i)}<span>${esc(n.t)}</span></p>`).join('')}</div>`:`<div class="card fcard"><p class="mute">${esc(L('noNotes'))}</p></div>`}
+  ${recentCard()}
+  <button class="card fchat" data-fv="frts"><div class="fh"><h3>Friends’ saved routines</h3><span class="frecgo" aria-hidden="true">›</span></div><p class="mute">${(()=>{const ms=fx.members.filter(m=>m._id!==SS.uid&&frRoutines(m._id).length);return ms.length?esc(ms.map(m=>`${m.name} (${frRoutines(m._id).length})`).join(' · ')):'Look at friends’ routines and save them as your own'})()}</p></button>
   <button class="card fchat" data-fv="chat"><div class="fh"><h3>Chat</h3>${unread?`<span class="fcount">${unread}</span>`:''}</div><p class="mute">${last?esc(last.t==='goose'?L('goose',{n:msgName(last.from),t:last.to===SS.uid?'you':msgName(last.to)},last.id):msgName(last.from)+': '+msgText(last)):'Say hello to the group'}</p></button>
   ${!SS.push&&pushSupport()?`<div class="card fcard">${pushRow()}</div>`:''}`}
 function msgName(id){return id===SS.uid?'You':(fx.members.find(m=>m._id===id)||{}).name||'Former member'}
@@ -1647,11 +1692,11 @@ function pushRow(){const t=pushSupport();if(!t)return'';
   if(t==='unsupported')return `<p class="mute fsmall">This phone doesn’t support notifications for Home Screen apps. Update iOS to 16.4 or later.</p>`;
   return `<button class="btn" data-fpush>Turn on notifications</button>`}
 function tog(k,on,label,sub){return `<label class="ftog"><span><b>${label}</b>${sub?`<small>${sub}</small>`:''}</span><input type="checkbox" data-ftog="${k}" ${on?'checked':''}></label>`}
-function settingsHtml(){const sh=Object.assign({s:true,l:true,p:true},SS.share||{}),n=Object.assign({chat:true,pb:true,weekly:true,goose:true},SS.notif||{}),vc=voice();
+function settingsHtml(){const sh=Object.assign({s:true,l:true,p:true,w:true,r:true},SS.share||{}),n=Object.assign({chat:true,pb:true,weekly:true,goose:true},SS.notif||{}),vc=voice();
   return fHead('Group settings','home')+`${SS.role==='admin'?`<button class="card freq" data-fv="manage"><b>Manage group</b><span>Members, requests, invite code</span></button>`:''}
   <div class="card fcard"><h3>Group voice</h3><p class="mute fsmall">How the app talks in notes, chat and notifications${SS.role==='admin'?'. Changes it for everyone':''}.</p>
     ${SS.role==='admin'?`<div class="fseg" role="group" aria-label="Group voice"><button data-fvoice="normal" aria-pressed="${vc==='normal'}">Normal</button><button data-fvoice="gremlin" aria-pressed="${vc==='gremlin'}">Gremlin</button></div>`:`<p class="fcodebig" style="font-size:18px;letter-spacing:0">${vc==='gremlin'?'Gremlin':'Normal'}</p><p class="mute fsmall">Only admins can change this.</p>`}</div>
-  <div class="card fcard"><h3>What you share</h3><p class="mute fsmall">Encrypted, and only seen by group members.</p>${tog('s',sh.s,'Sessions and streak')}${tog('l',sh.l,'Top lifts and progress')}${tog('p',sh.p,'New PBs','Posted in the chat when you hit one')}</div>
+  <div class="card fcard"><h3>What you share</h3><p class="mute fsmall">Encrypted, and only seen by group members.</p>${tog('s',sh.s,'Sessions and streak')}${tog('l',sh.l,'Top lifts and progress')}${tog('p',sh.p,'New PBs','Posted in the chat when you hit one')}${tog('w',sh.w,'Recent sessions','Exercises, weights and reps from the last 7 days')}${tog('r',sh.r,'Your routines','So friends can look at them and save a copy')}</div>
   <div class="card fcard"><h3>Notifications</h3>${SS.push?tog('chat',n.chat,'Chat messages')+tog('pb',n.pb,'Friends’ PBs')+tog('weekly',n.weekly,'Sunday roundup')+tog('goose',n.goose,'Gooses and nudges','When a friend gooses you')+'<button class="btn ghost" data-fpushoff>Turn off on this phone</button>':pushRow()||'<p class="mute fsmall">Not available here.</p>'}</div>
   <div class="card fcard"><h3>Your security code</h3><p class="fcodebig" data-sc="me">····</p><p class="mute fsmall">Admins see this code when they approve you. If it ever changes, you’ve been re-approved on a new phone.</p></div>
   <div class="card fcard"><button class="btn ghost danger" data-fleave>Leave group</button></div>`}
@@ -1688,7 +1733,7 @@ document.addEventListener('submit',async ev=>{const f=ev.target;
 function showRec(rc,first){shOpen(`<h3>${first?'Save your recovery code':'Recovery code'}</h3><p class="mute">If you lose this phone, this code makes you admin again on a new one. Write it down or save it in a password manager. Anyone with it can take over the group, so keep it private.</p>
   <p class="fcodebig frec">${esc(fmtCode(rc))}</p><button class="btn" data-fcopy="${esc(fmtCode(rc))}">Copy</button><button class="btn pri" data-shclose>${first?'I’ve saved it':'Done'}</button>`)}
 document.addEventListener('change',ev=>{const t=ev.target,k=t.dataset&&t.dataset.ftog;if(!k)return;
-  if(['s','l','p'].includes(k)){SS.share=Object.assign({s:true,l:true,p:true},SS.share||{},{[k]:t.checked});ssave();weekUpload(true).catch(()=>{})}
+  if(['s','l','p','w','r'].includes(k)){SS.share=Object.assign({s:true,l:true,p:true,w:true,r:true},SS.share||{},{[k]:t.checked});ssave();weekUpload(true).catch(()=>{})}
   else{SS.notif=Object.assign({chat:true,pb:true,weekly:true,goose:true},SS.notif||{},{[k]:t.checked});ssave();pushSave().catch(()=>toast('Couldn’t save that. Try again.'))}});
 document.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b||!b.closest('#v-friends,#sh'))return;const d=b.dataset;
   if(d.fv){fView=d.fv;renderFriends();window.scrollTo(0,0);if(d.fv==='manage'||d.fv==='home')socRefresh(true)}
@@ -1711,6 +1756,10 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('button')
   else if(d.freset!==undefined){if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Tap again to reset';return}if(await fAct('reset',socResetInvite))toast('New invite code ready. The old one no longer works.')}
   else if(d.fcopy!==undefined){const t=d.fcopy;try{await navigator.clipboard.writeText(t);toast('Copied')}catch(e){toast(t)}}
   else if(d.fshowrec!==undefined&&SS.rec)showRec(SS.rec.code,false)
+  else if(d.frecs!==undefined)recentSheet(+d.frecs)
+  else if(d.frecsave!==undefined){const x=recentAll()[+d.frecsave];if(x){saveAsRoutine(recName(x),msgName(x.who),x.ex.map(e=>{const rs=e[1].map(s=>s[1]);return{n:e[0],s:e[1].length,rg:[Math.min(...rs),Math.max(...rs)]}}));shClose()}}
+  else if(d.frt!==undefined){const k=d.frt.lastIndexOf('.');frtSheet(d.frt.slice(0,k),+d.frt.slice(k+1))}
+  else if(d.frtsave!==undefined){const k=d.frtsave.lastIndexOf('.'),id=d.frtsave.slice(0,k),m=fx.members.find(x=>x._id===id),r=frRoutines(id)[+d.frtsave.slice(k+1)];if(m&&r){saveAsRoutine(r.n,m.name,r.ex);shClose()}}
   else if(d.fgoose){const m=fx.members.find(x=>x._id===d.fgoose);if(!m)return;if(goosesLeft()<=0){toast(L('gooseLimit'));return}
     if(await fAct('goose',()=>socGoose(m))){toast(L('gooseToast',{t:m.name}));socFetchMsgs().then(()=>{if(view==='friends')renderFriends()}).catch(()=>{})}}
   else if(d.fvoice){if(d.fvoice===voice())return;if(await fAct('voice',()=>socSetVoice(d.fvoice)))toast(d.fvoice==='gremlin'?'Gremlin mode on. Brace yourselves.':'Back to normal')}});
