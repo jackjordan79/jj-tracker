@@ -468,6 +468,16 @@ main.wrap.chatmode{padding-bottom:0}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .fcols .on{background:#173d29;color:#6fdc9a}}
 :root[data-theme=dark] .fcols .on{background:#173d29;color:#6fdc9a}
 
+.calt{flex:1;display:grid;text-align:center;background:none;border:0;color:var(--ink);font:inherit;cursor:pointer}
+.calt b{font-size:18px}.calt small{font-size:12px;color:var(--mute)}
+.fhint p{margin:0 0 10px;font-size:15px}
+.fhintb{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;color:var(--ink);font:inherit;cursor:pointer;margin:0 0 12px}
+.fhintb b{color:var(--acc);font-size:14px;white-space:nowrap}
+.fmrow{width:100%;background:none;border-left:0;border-right:0;border-top:0;color:var(--ink);font:inherit;cursor:pointer;text-align:left}
+.fmrow{align-items:center}.fmrow span{display:grid;gap:1px;font-size:15px}.fmrow small{font-size:12px}
+.fmrow b{font-size:14px;white-space:nowrap;text-align:right}
+.fmacros3 .mbh{flex-direction:column;gap:1px}.fmacros3 .mbh b{font-size:13px}
+
 /* FOOD-CSS-END */
 </style>
 <div id="sh" hidden><div class="sheet" role="dialog" aria-modal="true" id="shIn"></div></div>
@@ -1685,6 +1695,7 @@ function mbar(label,v,t,cls){return `<div class="mb"><div class="mbh"><span>${la
 function fDayLabel(d){return d===today()?'Today':d===addDays(today(),-1)?'Yesterday':fmtD(d,{weekday:'long'})}
 function dayHtml(){const d=fDate,t=dayTot(d),ents=dayEntries(d),y=addDays(d,-1),left=FT.k-t.k;
   return `<div class="fdnav"><button class="fdarr" data-fdday="-1" aria-label="Previous day">‹</button><button class="fdlbl" data-fdv="cal" aria-label="Open calendar"><b>${esc(fDayLabel(d))}</b><small>${esc(fmtD(d,{day:'numeric',month:'short',year:'numeric'}))} · Calendar</small></button><button class="fdarr" data-fdday="1" aria-label="Next day" ${d>=today()?'disabled':''}>›</button></div>
+  ${!ents.length?(()=>{const prev=loggedDays().filter(x=>x<d).pop();return prev?`<button class="card fhint fhintb" data-focalm="${prev.slice(0,7)}" data-focalday="${prev}" data-focalopen="1"><span>Last logged ${esc(fmtD(prev,{day:'numeric',month:'long',year:'numeric'}))}</span><b>View in calendar ›</b></button>`:''})():''}
   <div class="card fsum">${fRing(t.k,FT.k)}<div class="fmacros">${mbar('Protein',t.p,FT.p,'p')}${mbar('Carbs',t.c,FT.c,'c')}${mbar('Fat',t.f,FT.f,'f')}
     <p class="fleft">${left>=0?`${fmtK(left)} kcal left`:`${fmtK(-left)} kcal over`} · <button class="lnkb" data-fotargets>Targets</button></p></div></div>
   ${MEALS.map(([m,n])=>{const es=ents.filter(e=>e.meal===m),mk=es.reduce((a,e)=>a+(e.k||0),0),ye=dayEntries(y).filter(e=>e.meal===m);
@@ -1884,9 +1895,12 @@ function myFoodsHtml(){const fs=FOODS.slice().sort((a,b)=>(b.used||0)-(a.used||0
   <button class="btn pri" data-fonew>New food</button>`}
 
 /* ----- calendar ----- */
+function loggedDays(){return Object.keys(FDIARY).filter(d=>FDIARY[d]&&FDIARY[d].length).sort()}
+function monthStats(){const m={};for(const d of loggedDays()){const k=d.slice(0,7),t=dayTot(d),x=m[k]||(m[k]={n:0,k:0,p:0});x.n++;x.k+=t.k;x.p+=t.p}return m}
+const monthName=m=>{const[Y,M]=m.split('-').map(Number);return new Date(Y,M-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'})};
 function dayStatus(d){const es=dayEntries(d);if(!es.length)return'none';const k=dayTot(d).k,b=FT.band/100;if(d===today())return'today';return k>FT.k*(1+b)?'over':k<FT.k*(1-b)?'under':'on'}
 function calHtml(){const m=calMonth||(calMonth=today().slice(0,7)),[Y,M]=m.split('-').map(Number),first=new Date(Y,M-1,1),days=new Date(Y,M,0).getDate(),lead=(first.getDay()+6)%7;
-  const wd=new Set(D.w.map(w=>w.date)),sel=fCalSel||(m===today().slice(0,7)?today():null);let logged=0,on=0,cells='';
+  const wd=new Set(D.w.map(w=>w.date)),sel=fCalSel&&fCalSel.slice(0,7)===m?fCalSel:(m===today().slice(0,7)?today():null);let logged=0,on=0,cells='';
   ['M','T','W','T','F','S','S'].forEach(x=>cells+=`<div class="cdw">${x}</div>`);for(let i=0;i<lead;i++)cells+='<div></div>';
   for(let i=1;i<=days;i++){const d=`${m}-${String(i).padStart(2,'0')}`,st=dayStatus(d),t=dayTot(d),fut=d>today();if(st!=='none'&&st!=='today'){logged++;if(st==='on')on++}
     const hit=st!=='none'&&t.p>=FT.p*0.95;
@@ -1902,10 +1916,14 @@ function calHtml(){const m=calMonth||(calMonth=today().slice(0,7)),[Y,M]=m.split
   const wk=[];let ws=monday(today());for(let i=0;i<4;i++){const days_=[...Array(7)].map((_,j)=>addDays(ws,j)).filter(x=>x<=today()&&dayEntries(x).length);
     if(days_.length){const s=days_.reduce((a,x)=>{const t=dayTot(x);a.k+=t.k;a.p+=t.p;return a},{k:0,p:0});wk.push(`<div class="imrow"><span>${esc(fmtD(ws,{day:'numeric',month:'short'}))} – ${esc(fmtD(addDays(ws,6),{day:'numeric',month:'short'}))}${i===0?' <small class="mute">so far</small>':''}</span><b>${fmtK(s.k/days_.length)} kcal · ${kc(s.p/days_.length)}g protein</b></div>`)}ws=addDays(ws,-7)}
   return `<div class="sec-h"><h2>Calendar</h2><button class="btn sm" data-fdv="day">Back</button></div>
-  <div class="card fcard"><div class="calh"><button class="fdarr" data-focalm="${prevM}" aria-label="Previous month">‹</button><div><b>${esc(first.toLocaleDateString('en-GB',{month:'long',year:'numeric'}))}</b><small>${logged?`${on} of ${logged} days on track`:'No days logged yet'}${streak>1?` · ${streak}-day streak`:''}</small></div><button class="fdarr" data-focalm="${nextM}" aria-label="Next month" ${nextM>today().slice(0,7)?'disabled':''}>›</button></div>
+  <div class="card fcard"><div class="calh"><button class="fdarr" data-focalm="${prevM}" aria-label="Previous month">‹</button><button class="calt" data-focalpick aria-label="Choose a month"><b>${esc(first.toLocaleDateString('en-GB',{month:'long',year:'numeric'}))} ▾</b><small>${logged?`${on} of ${logged} days on track`:'Nothing logged this month'}${streak>1?` · ${streak}-day streak`:''}</small></button><button class="fdarr" data-focalm="${nextM}" aria-label="Next month" ${nextM>today().slice(0,7)?'disabled':''}>›</button></div>
   <div class="cgrid">${cells}</div>
   <div class="clg"><span><i class="s-on"></i>On track (±${FT.band}%)</span><span><i class="s-over"></i>Over</span><span><i class="s-under"></i>Under</span><span><i class="s-none"></i>Not logged</span><span><i class="pdot"></i>Protein hit</span><span><i class="wdot"></i>Workout</span></div></div>
-  ${det}${wk.length?`<div class="card fcard"><h3>Weekly averages</h3><p class="mute fsmall" style="margin:-6px 0 6px">Averaged over the days you logged.</p>${wk.join('')}</div>`:''}`}
+  ${(()=>{const all=loggedDays();if(!all.length||all.some(x=>x.slice(0,7)===m))return'';const last=all.filter(x=>x<`${m}-01`).pop()||all[all.length-1];
+    return `<div class="card fcard fhint"><p>Nothing logged in ${esc(first.toLocaleDateString('en-GB',{month:'long'}))}. Your most recent logged day is ${esc(fmtD(last,{day:'numeric',month:'long',year:'numeric'}))}.</p><button class="btn" data-focalm="${last.slice(0,7)}" data-focalday="${last}">Go to ${esc(monthName(last.slice(0,7)))}</button></div>`})()}
+  ${det}${wk.length?`<div class="card fcard"><h3>Weekly averages</h3><p class="mute fsmall" style="margin:-6px 0 6px">Averaged over the days you logged.</p>${wk.join('')}</div>`:''}
+  ${(()=>{const ms=monthStats(),ks=Object.keys(ms).sort().reverse().slice(0,12);if(!ks.length)return'';
+    return `<div class="card fcard"><h3>Monthly averages</h3><p class="mute fsmall" style="margin:-6px 0 6px">Per logged day. Tap a month to open it.</p>${ks.map(k=>`<button class="imrow fmrow" data-focalm="${k}"><span>${esc(monthName(k))}<small class="mute">${ms[k].n} day${ms[k].n===1?'':'s'} logged</small></span><b>${fmtK(ms[k].k/ms[k].n)} kcal<br><small class="mute">${kc(ms[k].p/ms[k].n)}g protein</small></b></button>`).join('')}</div>`})()}`}
 
 /* ----- targets ----- */
 function targetsSheet(){shOpen(`<h3>Daily targets</h3><form id="foTgt" class="fform">
@@ -1941,7 +1959,7 @@ function fimpRender(){const a=FOOD_IMPORTERS.find(x=>x.id===fimp.app),st=fimp.st
     ${fimp.bad?`<p class="mute fsmall">${fimp.bad} row${fimp.bad===1?'':'s'} without a readable date or calories were left out.</p>`:''}
     ${fimp.daily?'':`<label class="ftog"><span><b>Save regular foods to My foods</b><small>Foods you logged 3 or more times, with amounts in grams, so you can add them again quickly.</small></span><input type="checkbox" id="fimpSave" checked></label>`}
     ${P.n?`<button class="btn pri" data-fimpgo>Import ${P.days} day${P.days===1?'':'s'}</button>`:'<p>Everything in this file is already in the app.</p>'}<button class="btn" data-shclose>Cancel</button>`}
-  else if(st==='done')h=`<h3>Imported ${fimp.days} day${fimp.days===1?'':'s'}</h3><p class="mute">${fimp.daily?'Daily totals added':fimp.n.toLocaleString('en-GB')+' foods added'}${fimp.saved?`, and ${fimp.saved} saved to My foods`:''}. Your calendar and weekly averages now include them.</p><button class="btn pri" data-fimpcal>See the calendar</button><button class="btn" data-shclose>Done</button>`;
+  else if(st==='done')h=`<h3>Imported ${fimp.days} day${fimp.days===1?'':'s'}</h3><p class="mute">${fimp.daily?'Daily totals added':fimp.n.toLocaleString('en-GB')+' foods added'}${fimp.saved?`, and ${fimp.saved} saved to My foods`:''}. They’re in your calendar${fimp.last?`, most recently ${esc(fmtD(fimp.last,{day:'numeric',month:'long',year:'numeric'}))}`:''}.</p><button class="btn pri" data-fimpcal>Open the calendar</button><button class="btn" data-shclose>Close</button>`;
   shOpen(h)}
 /* Finds the columns it needs by name, whatever order they're in. Required: a date, a food name and calories (or kJ). */
 function fimpCols(head){const h=head.map(x=>key(x).replace(/\s+/g,' ').trim()),find=(...res)=>{for(const re of res){const i=h.findIndex(x=>re.test(x));if(i>=0)return i}return null};
@@ -1999,14 +2017,16 @@ function fimpRun(){const P=fimpPlan(),save=$('#fimpSave')&&$('#fimpSave').checke
     for(const k in groups){const g=groups[k];if(g.length<3||FOODS.some(f=>key(f.name)===k))continue;const per=x=>g.reduce((a,r)=>a+(r[x]||0)*100/r.g,0)/g.length,perN=x=>{const v=g.filter(r=>r[x]!=null);return v.length?v.reduce((a,r)=>a+r[x]*100/r.g,0)/v.length:undefined};
       const avgG=g.reduce((a,r)=>a+r.g,0)/g.length;FOODS.push({id:uid('fd'),name:g[0].name,brand:'',code:'',src:'me',n:{k:per('k'),p:per('p'),c:per('c'),f:per('f'),fib:perN('fib'),sug:perN('sug'),salt:perN('salt')},serv:Math.round(avgG),servName:'serving',used:g.length,last:0});saved++}
     if(saved)foodsSave()}
-  Object.assign(fimp,{step:'done',days:P.days,n:P.n,saved});fimpRender();if(view==='log')renderLog()}
+  Object.assign(fimp,{step:'done',days:P.days,n:P.n,saved,last:P.fresh[P.fresh.length-1]});fimpRender();if(view==='log')renderLog()}
 
 /* ----- events ----- */
 document.addEventListener('click',async ev=>{const b=ev.target.closest('button,[data-focal]');if(!b||!b.closest('#v-log,#sh,#v-progress'))return;const d=b.dataset;
   if(d.lmode){LS.set('gt-logmode',d.lmode);if(d.lmode==='food'){fdv='day';fDate=today()}renderLog();window.scrollTo(0,0)}
   else if(d.fdv){fdv=d.fdv;if(d.fdv==='cal'){calMonth=fDate.slice(0,7);fCalSel=fDate}renderLog();window.scrollTo(0,0)}
   else if(d.fdday){const n=addDays(fDate,+d.fdday);if(n<=today()){fDate=n;renderLog()}}
-  else if(d.focalm){calMonth=d.focalm;fCalSel=null;renderLog()}
+  else if(d.focalm){calMonth=d.focalm;fCalSel=d.focalday||null;if(d.focalopen)fdv='cal';shClose();renderLog();if(d.focalopen||d.focalday)window.scrollTo(0,0)}
+  else if(d.focalpick!==undefined){const ms=monthStats(),cur=today().slice(0,7),ks=[...new Set([cur,...Object.keys(ms)])].sort().reverse();
+    shOpen(`<h3>Choose a month</h3><div>${ks.map(k=>`<button class="frw" data-focalm="${k}"><span><b>${esc(monthName(k))}</b><small>${ms[k]?`${ms[k].n} day${ms[k].n===1?'':'s'} logged`:'Nothing logged'}</small></span><span class="fadd">›</span></button>`).join('')}</div><button class="btn" data-shclose>Close</button>`)}
   else if(d.focal&&!b.disabled){fCalSel=d.focal;renderLog()}
   else if(d.foviewday){fDate=d.foviewday;fdv='day';renderLog();window.scrollTo(0,0)}
   else if(d.fogo!==undefined){LS.set('gt-logmode','food');fdv='day';fDate=today();location.hash='log'}
@@ -2035,7 +2055,7 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('button,[
   else if(d.foimp!==undefined)fimpPick();
   else if(d.fimpapp){fimp={app:d.fimpapp,step:'pick'};fimpRender()}
   else if(d.fimpgo!==undefined)fimpRun();
-  else if(d.fimpcal!==undefined){shClose();fdv='cal';calMonth=(fimp&&fimp.rows?fimpPlan().to:today()).slice(0,7);fCalSel=null;fimp=null;renderLog();window.scrollTo(0,0)}
+  else if(d.fimpcal!==undefined){const last=fimp&&fimp.last;shClose();fdv='cal';calMonth=(last||today()).slice(0,7);fCalSel=last||null;fimp=null;renderLog();window.scrollTo(0,0)}
   else if(d.fosuggest!==undefined){const w=parseFloat(($('#sgW')||{}).value),g=($('#sgG')||{}).value;if(!(w>30&&w<300)){$('#shErr').textContent='Enter your bodyweight in kg.';return}
     const k=Math.round((w*33+(g==='lose'?-450:g==='gain'?250:0))/10)*10,p=Math.round(w*(g==='lose'?2.2:g==='gain'?1.8:2)),f=Math.round(w*0.8),c=Math.max(50,Math.round((k-p*4-f*9)/4));
     $('#tgK').value=k;$('#tgP').value=p;$('#tgC').value=c;$('#tgF').value=f;$('#shErr').textContent='';toast('Suggestion filled in. Adjust it if you like, then save.')}
