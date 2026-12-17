@@ -46,6 +46,9 @@ header{padding:calc(14px + env(safe-area-inset-top)) 0 0}
 .namesheet{text-align:center;justify-items:center}.namesheet form{display:grid;gap:10px;width:100%}.namesheet .f{text-align:center;font-size:20px;font-weight:600;height:54px}
 .nmicon{width:72px;height:72px}.namesheet h3{font-size:22px}.namesheet p{margin:0}.nmerr{color:var(--b3);font-size:14px;min-height:0}.nmerr:empty{display:none}
 .top .dt{font-size:14px;color:var(--mute)}
+#acttoast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translate(-50%,20px);z-index:40;display:flex;align-items:center;gap:16px;max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);padding:10px 10px 10px 18px;border-radius:12px;font-weight:600;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+#acttoast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}#acttoast span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#acttoast button{flex:none;border:0;background:none;color:var(--b1);font:inherit;font-weight:700;padding:8px 10px;cursor:pointer}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--bar);border-top:0.5px solid var(--line);padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
 /* iPhone: give fixed bars their own layer so they stay pinned to the bottom while long pages scroll */
 nav,.ffab{-webkit-transform:translate3d(0,0,0);transform:translate3d(0,0,0);-webkit-backface-visibility:hidden;backface-visibility:hidden;will-change:transform}
@@ -591,6 +594,9 @@ const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return 
 const D={w:[],r:[]},cols={w:null,r:null};
 let mode='loading',view='log',draft=LS.get('gt-draft'),rEdit=null,cal=null,calSel=null,pEx=LS.get('gt-pex')||'',metric='top',armed=null,ro=null;
 
+/* A message with one action button, shown for 5 seconds. */
+function actToast(t,label,fn){let b=document.getElementById('acttoast');if(!b){b=document.createElement('div');b.id='acttoast';b.setAttribute('role','status');b.innerHTML='<span></span><button type="button"></button>';document.body.appendChild(b)}
+  b.querySelector('span').textContent=t;const x=b.querySelector('button');x.textContent=label;x.onclick=()=>{b.classList.remove('show');fn()};b.classList.add('show');clearTimeout(actToast.t);actToast.t=setTimeout(()=>b.classList.remove('show'),5000)}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2400)}
 
 function saveDraft(){LS.set('gt-draft',draft)}
@@ -957,7 +963,7 @@ function pbTag(e,s,best,ls){const w=num(s.w),out=[];if(e.n.trim()&&num(s.r)>0&&w
   if(ls&&w>0&&num(ls.w)>0){const dl=Math.round((w-num(ls.w))*10)/10;out.push(dl>0?`<span class="dl up">▲ +${kg(dl)}kg vs last</span>`:dl<0?`<span class="dl dn">▼ ${kg(dl)}kg vs last</span>`:`<span class="dl">Same as last (${kg(w)}kg × ${num(ls.r)})</span>`)}return out.join(' ')}
 function saveAsRoutine(){const d=draft,name=d.name.trim();if(!name){toast('Give the workout a name first');const n=$('#wname');if(n)n.focus();return}
   const ex=d.ex.filter(e=>e.n.trim()).map(e=>{const o={n:e.n.trim(),sets:Math.max(1,regSets(e).length),rg:e.rg||rgFor(e.n)};if(prOf(e))o.pr=Array.from({length:o.sets},(_,j)=>[...prAt(e.pr,j)]);return o});if(!ex.length){toast('Add an exercise first');return}
-  const ex0=D.r.find(r=>key(r.name)===key(name));put('r',{id:ex0?ex0.id:uid('r'),name,ex});d.rid=ex0?ex0.id:d.rid;saveDraft();toast(ex0?'Routine updated':'Saved as a routine')}
+  const ex0=D.r.find(r=>key(r.name)===key(name)),rid=ex0?ex0.id:uid('r');put('r',{id:rid,name,ex});d.rid=rid;saveDraft();actToast(ex0?`Routine “${name}” updated`:`Saved “${name}” to your routines`,'View',()=>{location.hash='#routines'})}
 function finishW(){const d=draft;
   const ex=d.ex.map(e=>{const o={n:e.n.trim(),s:e.s.filter(s=>num(s.r)>0).map(s=>{const o={w:num(s.w),r:num(s.r),d:s.d||0};if(s.dr)o.dr=1;return o})},wu=(e.wu||[]).filter(x=>num(x.w)>0&&num(x.r)>0).map(x=>({w:num(x.w),r:num(x.r)}));if(wu.length)o.wu=wu;return o}).filter(e=>e.n&&e.s.length);
   if(!ex.length){toast('Add at least one exercise with a set');return}
@@ -1508,7 +1514,7 @@ function mySummary(){const W=monday(today()),cur=weekData(W),prev=weekData(addDa
 function myRoutines(){return D.r.slice(0,40).map(r=>({n:String(r.name||'').slice(0,60),ex:(r.ex||[]).filter(e=>String(e.n||'').trim()).map(e=>{const o={n:String(e.n).slice(0,60),s:Math.max(1,Math.min(20,num(e.sets)||3)),rg:Array.isArray(e.rg)?e.rg:DEF_RG};if(Array.isArray(e.pr)&&e.pr.length)o.pr=e.pr;return o})})).filter(r=>r.n.trim()&&r.ex.length)}
 function frRoutines(id){const w=fx.weeks[id];return w&&Array.isArray(w.rts)?w.rts.filter(r=>r&&r.n&&Array.isArray(r.ex)):[]}
 /* Save a friend's routine or session as one of your routines. Names never clash with your own. */
-function saveAsRoutine(name,who,ex){let n=String(name||'Workout').trim()||'Workout';const has=x=>D.r.some(r=>String(r.name||'').trim().toLowerCase()===x.toLowerCase());
+function frSaveRoutine(name,who,ex){let n=String(name||'Workout').trim()||'Workout';const has=x=>D.r.some(r=>String(r.name||'').trim().toLowerCase()===x.toLowerCase());
   if(has(n))n=`${n} (${who})`;let k=2,b=n;while(has(n))n=`${b} ${k++}`;
   const o={id:uid('r'),name:n,ex:ex.map(e=>{const x={n:e.n,sets:e.s,rg:e.rg};if(e.pr)x.pr=e.pr.map(p=>[...p]);return x})};put('r',o);toast(`Saved to your routines as “${n}”`)}
 function exLine(e){return `${e.s} set${e.s===1?'':'s'} · ${e.pr?e.pr.map(rgTxt).join(', '):rgTxt(e.rg)} reps`}
@@ -1799,9 +1805,9 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('button')
   else if(d.fcopy!==undefined){const t=d.fcopy;try{await navigator.clipboard.writeText(t);toast('Copied')}catch(e){toast(t)}}
   else if(d.fshowrec!==undefined&&SS.rec)showRec(SS.rec.code,false)
   else if(d.frecs!==undefined)recentSheet(+d.frecs)
-  else if(d.frecsave!==undefined){const x=recentAll()[+d.frecsave];if(x){saveAsRoutine(recName(x),msgName(x.who),x.ex.map(e=>{const rg=e[1].filter(s=>!s[2]),rs=(rg.length?rg:e[1]).map(s=>s[1]);return{n:e[0],s:Math.max(1,rg.length),rg:[Math.min(...rs),Math.max(...rs)]}}));shClose()}}
+  else if(d.frecsave!==undefined){const x=recentAll()[+d.frecsave];if(x){frSaveRoutine(recName(x),msgName(x.who),x.ex.map(e=>{const rg=e[1].filter(s=>!s[2]),rs=(rg.length?rg:e[1]).map(s=>s[1]);return{n:e[0],s:Math.max(1,rg.length),rg:[Math.min(...rs),Math.max(...rs)]}}));shClose()}}
   else if(d.frt!==undefined){const k=d.frt.lastIndexOf('.');frtSheet(d.frt.slice(0,k),+d.frt.slice(k+1))}
-  else if(d.frtsave!==undefined){const k=d.frtsave.lastIndexOf('.'),id=d.frtsave.slice(0,k),m=fx.members.find(x=>x._id===id),r=frRoutines(id)[+d.frtsave.slice(k+1)];if(m&&r){saveAsRoutine(r.n,m.name,r.ex);shClose()}}
+  else if(d.frtsave!==undefined){const k=d.frtsave.lastIndexOf('.'),id=d.frtsave.slice(0,k),m=fx.members.find(x=>x._id===id),r=frRoutines(id)[+d.frtsave.slice(k+1)];if(m&&r){frSaveRoutine(r.n,m.name,r.ex);shClose()}}
   else if(d.fgoose){const m=fx.members.find(x=>x._id===d.fgoose);if(!m)return;if(goosesLeft()<=0){toast(L('gooseLimit'));return}
     if(await fAct('goose',()=>socGoose(m))){toast(L('gooseToast',{t:m.name}));socFetchMsgs().then(()=>{if(view==='friends')renderFriends()}).catch(()=>{})}}
   else if(d.fvoice){if(d.fvoice===voice())return;if(await fAct('voice',()=>socSetVoice(d.fvoice)))toast(d.fvoice==='gremlin'?'Gremlin mode on. Brace yourselves.':'Back to normal')}});
