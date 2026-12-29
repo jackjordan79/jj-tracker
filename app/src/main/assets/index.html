@@ -219,7 +219,11 @@ td.r,th.r{text-align:right;white-space:nowrap}
 .rper{margin:-2px 0 12px}.rper .lk{border:0;background:none;color:var(--acc);font:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:4px 0;min-height:30px}
 .rprs{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin:0 0 6px}
 .rprs label{display:grid;gap:3px;font-size:12px;color:var(--mute);font-weight:600}.rprs input.f{text-align:center;padding:0 4px;min-height:40px}
-.ovl.per{background:var(--soft)}
+.ovl.per{background:var(--soft)}.ovl.back{border-left-color:var(--b2)}.ovl .ltr{color:var(--ink);font-weight:600}.ovl .lk{border:0;background:none;color:var(--acc);font-weight:600;cursor:pointer;padding:6px 0 0;font-size:14px;min-height:32px}.ltr .up{color:var(--upt)}.ltr .dn{color:var(--dn)}
+.srow.hd>.stepb{border:0;background:none;padding:8px 0;margin:-8px 0;font:inherit;font-size:13px;color:var(--acc);font-weight:600;text-align:left;cursor:pointer;white-space:nowrap;min-height:36px;width:auto}
+#sh .stepc{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 6px}#sh .stepc .chip{border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:14px;font:inherit;font-weight:600;font-size:15px;min-height:46px;min-width:70px;flex:1 0 20%;cursor:pointer}#sh .stepc .chip.on{background:var(--acc);border-color:var(--acc);color:var(--on)}.stepn{font-size:13.5px}.ovl .lk{text-align:left}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .sheet{--field:#3a3a3c;--line:#48484a}}:root[data-theme=dark] .sheet{--field:#3a3a3c;--line:#48484a}
+@media(max-width:379px){.stp button{width:30px}.stp input.f{padding-left:0;padding-right:0}}@media(max-width:339px){.stp button{width:26px;font-size:20px}.srow{column-gap:6px}}
 .rrow{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 64px 76px 36px;gap:8px;align-items:center;margin-bottom:8px}
 .rrow.hd{font-size:13px;color:var(--mute);margin-bottom:4px}
 </style>
@@ -656,7 +660,7 @@ const setTxt=s=>`${s.dr?'↘ ':''}${kg(num(s.w))}kg × ${num(s.r)}`;
 /* Drop sets: a set with dr:1 straight after another set, lighter and with no rest. They count as half a set in weekly muscle sets. */
 const isDrop=x=>!!(x&&x.dr);
 const regSets=e=>(e.s||[]).filter(x=>!x.dr);
-function dropW(w){w=num(w);return w>0?Math.max(0,Math.round(w*0.8/2.5)*2.5):0}
+function dropW(w,st){w=num(w);st=st||2.5;return w>0?Math.max(0,Math.round(w*0.8/st)*st):0}
 function addDrops(x,h){if(!h)return x;let ri=-1;const ins=[];h.e.s.forEach(st=>{if(st.dr)ins.push({after:ri,w:num(st.w)});else ri++});
   for(const d of ins.reverse()){let c=-1,at=-1;x.s.forEach((st,k)=>{if(!st.dr){c++;if(c===d.after)at=k}});if(at<0)continue;let k=at+1;while(x.s[k]&&x.s[k].dr)k++;x.s.splice(k,0,{w:d.w>0?kg(d.w):'',r:'',d:0,dr:1})}return x}
 
@@ -670,7 +674,7 @@ function wuBase(i){const e=draft.ex[i],sk=setupKey(e),sg=e.n.trim()?suggest(e.n,
   const last=h?topOf(h.e):null;return{w:typed||(sg&&sg.w)||(last&&last.w)||0,sg,h}}
 function wuKind(i){const e=draft.ex[i];if(restFor(e.n)===90)return'iso';const m=musclesOf(e.n);if(m){const main=Object.keys(m).filter(k=>m[k]===1);
   for(let k=0;k<i;k++){const o=musclesOf(draft.ex[k].n);if(o&&main.some(x=>o[x]===1)&&draft.ex[k].s.some(s=>num(s.r)>0||num(s.w)>0))return'warm'}}return'first'}
-function wuPlan(W,kind){const P=kind==='first'?[[.5,8],[.75,3]]:kind==='warm'?[[.75,4]]:[[.5,8]];return P.map(([p,r])=>({p,w:r25(W*p),r})).filter(x=>x.w>=2.5&&x.w<W)}
+function wuPlan(W,kind){const e=draft&&draft.ex[wuIdx],st=e?stepOf(e.n,setupKey(e)):2.5;const P=kind==='first'?[[.5,8],[.75,3]]:kind==='warm'?[[.75,4]]:[[.5,8]];return P.map(([p,r])=>({p,w:Math.round(W*p/st)*st,r})).filter(x=>x.w>=Math.min(2.5,st)&&x.w<W)}
 function wuOpen(i){if(!draft||!draft.ex[i])return;wuIdx=i;const e=draft.ex[i],B=wuBase(i);
   $('#wuT').textContent='Warm-up for '+(e.n.trim()||'this exercise');
   const last=B.h?B.h.e.s.filter(x=>num(x.r)>0).map(x=>num(x.r)).join(', '):'';
@@ -734,32 +738,76 @@ const prOf=e=>Array.isArray(e&&e.pr)&&e.pr.length?e.pr:null;
 const prAt=(pr,j)=>pr[Math.min(j,pr.length-1)];
 const prSpan=pr=>[Math.min(...pr.map(x=>x[0])),Math.max(...pr.map(x=>x[1]))];
 function prTxt(pr){return pr.every(x=>x[0]===pr[0][0]&&x[1]===pr[0][1])?rgTxt(pr[0]):pr.map(rgTxt).join(', ')}
+/* The smallest change in weight you can make, per exercise and machine (gt-step). Not set = 2.5kg for suggestions and 5kg on the − + buttons. */
+let WS=LS.get('gt-step')||{};const STEPS=[.5,1,1.25,2,2.5,5,10],stepKey=(n,sk)=>key(n)+(sk&&sk!=='|'?'~'+sk:'');
+const stepSet=(n,sk)=>num(WS[stepKey(n,sk)])||num(WS[key(n)])||0,stepOf=(n,sk)=>stepSet(n,sk)||2.5,btnStep=e=>stepSet(e.n,setupKey(e))||STEP;
 /* Per-set weights: last time's weight for that set, raised when that set reached the top of its range. */
-function sugPer(n,pr,len,excl,sk){const h=hist(n,excl,sk)[0],hs=h?regSets(h.e):[];return Array.from({length:len},(_,j)=>{const[lo,hi]=prAt(pr,j),l=hs[j];if(!l)return{r:rgTxt([lo,hi])};
-  const w=num(l.w),r=num(l.r);if(!(r>0))return{w,r:rgTxt([lo,hi])};if(w>0&&r>=hi)return{w:w+jumpFor(w,false),r:lo,up:1};return{w,r:Math.max(lo,Math.min(hi,r+1))}})}
+function sugPer(n,pr,len,excl,sk){const h=hist(n,excl,sk)[0],hs=h?regSets(h.e):[],st=stepOf(n,sk),off=h?offFor(n,excl,h):null;return Array.from({length:len},(_,j)=>{const rg=prAt(pr,j),l=hs[j];if(!l)return{r:rgTxt(rg)};
+  if(!(num(l.r)>0))return{w:num(l.w),r:rgTxt(rg)};return off?setBack(l,off,st,rg):setNext(l,rg,st,true)})}
 function rgFor(n){const k=key(n);for(const r of D.r)for(const e of r.ex)if(key(e.n)===k&&e.rg)return e.rg;return DEF_RG}
-const r25=x=>Math.round(x/2.5)*2.5;
-function jumpFor(w,big){return Math.max(2.5,r25(w*(big?0.075:0.05)))}
+function jumpFor(w,big,st){st=st||2.5;return Math.max(st,Math.round(w*(big?0.075:0.05)/st)*st)}
+/* About 10% lighter, in steps this exercise can make. If one step is a much bigger drop than that, the weight stays. */
+function lighter(w,st){return st>w*0.15?w:Math.max(0,w-Math.max(st,Math.round(w*0.1/st)*st))}
 function topOf(e){const ss=e.s.filter(x=>num(x.r)>0&&!x.dr);if(!ss.length)return null;const w=Math.max(...ss.map(x=>num(x.w))),t=ss.filter(x=>num(x.w)===w);return{w,t,reps:t.reduce((a,x)=>a+num(x.r),0)}}
-function stalled(H,w){if(H.length<3)return false;const s3=H.slice(0,3).map(x=>topOf(x.e));if(s3.some(x=>!x||x.w!==w))return false;const per=x=>x.reps/x.t.length;return per(s3[0])<=per(s3[2])+1e-9&&!s3[0].t.every(x=>x.d===1)}
+/* How many sessions in a row at this weight without beating your best average reps per set there. 1 = the last one was your best yet. */
+function flatFor(H,w){let best=-1,at=-1;for(let i=0;i<H.length;i++){const t=topOf(H[i].e);if(!t||t.w!==w)break;const p=t.reps/t.t.length;if(p>=best-1e-9){best=p;at=i}}return at+1}
+/* Time off. Strength holds up for about 3–4 weeks without training, then drops (McMaster 2013), and comes back quickly (Halonen 2024).
+   3–4 weeks: repeat last time. Longer: about 10% lighter. Training the same muscles with something else counts as training. */
+function offFor(n,excl,h){const ref=excl&&draft&&draft.id===excl&&draft.date?draft.date:today(),gap=d=>Math.round((parseD(ref)-parseD(d))/864e5),own=gap(h.w.date);if(!(own>=21))return null;
+  const m=musclesOf(n),main=m?Object.keys(m).filter(k=>m[k]===1):[],k=key(n);let d=own;
+  for(const w of sorted()){if(w.id===excl||w.date>ref)continue;const g=gap(w.date);if(g>=own)break;if((w.ex||[]).some(e=>{if(key(e.n)===k)return true;if(!main.length)return false;const o=musclesOf(e.n);return!!o&&main.some(x=>o[x]===1)})){d=g;break}}
+  const wk=x=>Math.round(x/7)+' weeks';if(d>28)return{k:'back',t:wk(d)};if(d>=21||own>=56)return{k:'same',t:wk(own)};return null}
+function setBack(l,off,st,rg){const w=num(l.w),b=off.k==='back',x=b?lighter(w,st):w;return{w:x,r:b&&x===w?Math.min(num(l.r),rg[0]):num(l.r),off:off.k}}
+/* The next target for one set on its own. top = go up as soon as the top of the range is reached (set-by-set targets). */
+function setNext(l,[lo,hi],st,top){const w=num(l.w),r=num(l.r),d=l.d;if(w<=0)return{w,r:r>=hi?r+1:Math.max(lo,r+1)};
+  if(r>hi||(r>=hi&&(top||d===1||d===2))){const j=jumpFor(w,r>=hi+2||d===1,st);return j>w*0.1+1e-9&&r<hi+3?{w,r:r+1,g:1}:{w:w+j,r:lo,up:1}}
+  if(r>=hi)return{w,r:hi+1};
+  if(r<lo){if(d!==3)return{w,r:lo};const j=jumpFor(w,false,st);return{w:Math.max(0,w-j),r:lo,dn:1}}
+  return{w,r:Math.min(hi,r+(d===1?2:1))}}
 function suggest(n,rg,excl,sk){const H=hist(n,excl,sk),h=H[0];if(!h)return null;const T=topOf(h.e);if(!T)return null;
-  const[lo,hi]=rg,w=T.w,top=T.t,minR=Math.min(...top.map(x=>num(x.r))),rated=top.filter(x=>x.d),
-    hard=rated.length>0&&rated.some(x=>x.d===3),easy=rated.length>0&&rated.every(x=>x.d===1),es=h.e.s.some(x=>!x.dr&&num(x.r)>0&&num(x.w)<w)?`each ${kg(w)}kg set`:'every set',at=es==='every set'?` at ${kg(w)}kg`:'',spare=rated.length===top.length&&rated.every(x=>x.d<3);
-  if(w<=0){const t=Math.min(hi,minR+1);return{w,r:t,k:'reps',why:`Last time ${minR} reps — aim for ${t} on ${es}.`}}
-  if(minR>=hi+1||(minR>=hi&&spare)){const j=jumpFor(w,minR>=hi+2||easy);
-    if(j>w*0.1+1e-9&&minR<hi+3){const t=minR+1;return{w,r:t,k:'reps',why:`Even ${kg(j)}kg would be more than a 10% jump from ${kg(w)}kg, so add a rep first. Aim for ${t} on ${es}, then go up ${kg(j)}kg.`}}
-    return{w:w+j,r:lo,k:'up',why:`${minR>=hi+1?`You beat ${hi} reps on ${es}`:`You hit ${hi} reps with reps to spare`}. Add ${kg(j)}kg (about ${Math.round(j/w*100)}%) and build back up from ${lo} reps.`}}
-  if(minR>=hi)return{w,r:hi+1,k:'hold',why:`You reached ${hi} reps close to failure. Get ${hi+1} on ${es}${at} and the weight goes up next time.`};
-  if(stalled(H,w))return{w:Math.max(0,r25(w*0.9)),r:hi,k:'stall',why:`No progress at ${kg(w)}kg for 3 sessions. Drop about 10% and build back up to ${hi} reps, or swap to a similar exercise for a few weeks.`};
-  if(minR<lo&&hard){const j=jumpFor(w,false);return{w:Math.max(0,w-j),r:lo,k:'down',why:`${minR} reps was below your ${rgTxt(rg)} range even with 0–1 reps left. Drop ${kg(j)}kg and aim for ${lo}.`}}
-  if(minR<lo)return{w,r:lo,k:'reps',why:`Push for ${lo} reps on ${es}${at}, finishing each set with only 1–3 reps left in the tank.`};
-  const t=Math.min(hi,minR+(easy?2:1));
-  return{w,r:t,k:'reps',why:`Lowest set last time: ${minR} reps at ${kg(w)}kg. Aim for ${t} on ${es}${easy?' — you had 4+ reps left, so push 2 more':''}.`}}
+  const[lo,hi]=rg,w=T.w,top=T.t,st=stepOf(n,sk),minR=Math.min(...top.map(x=>num(x.r))),rated=top.filter(x=>x.d),
+    hard=rated.some(x=>x.d===3),easy=rated.length>0&&rated.every(x=>x.d===1),es=h.e.s.some(x=>!x.dr&&num(x.r)>0&&num(x.w)<w)?`each ${kg(w)}kg set`:'every set',at=es==='every set'?` at ${kg(w)}kg`:'',spare=rated.length===top.length&&rated.every(x=>x.d<3),
+    off=offFor(n,excl,h),flat=flatFor(H,w),R=o=>({...o,st,rg,off:off&&off.k}),
+    up=(j,why)=>j>w*0.1+1e-9&&minR<hi+3?R({w,r:minR+1,k:'reps',g:1,why:`Even ${kg(j)}kg would be more than a 10% jump from ${kg(w)}kg, so add a rep first. Aim for ${minR+1} on ${es}, then go up ${kg(j)}kg.`}):R({w:w+j,r:lo,k:'up',why:`${why}. Add ${kg(j)}kg (about ${Math.round(j/w*100)}%) and build back up from ${lo} reps.`});
+  if(off&&off.k==='same')return R({w,r:minR,k:'back',why:`It’s been ${off.t} since you did this, so match last time first${w>0?` (${kg(w)}kg × ${minR})`:''}. If it feels easy, do more.`});
+  if(off){const l=lighter(w,st);return w<=0||l===w?R({w,r:Math.min(minR,lo),k:'back',why:`It’s been ${off.t}, so ease back in with ${Math.min(minR,lo)} reps on ${es}. Strength usually returns within a few weeks.`})
+    :R({w:l,r:minR,k:'back',why:`It’s been ${off.t}, so start about ${Math.round((w-l)/w*100)}% lighter than your last ${kg(w)}kg. Strength usually returns within a few weeks.`})}
+  if(w<=0)return R({w,r:minR>=hi?minR+1:Math.max(lo,minR+1),k:'reps',why:minR>=hi?`You got ${minR} reps last time. Keep adding reps, or add weight to stay in your ${rgTxt(rg)} range.`:`Lowest set last time: ${minR} reps. Aim for ${Math.max(lo,minR+1)} on ${es}.`});
+  if(minR>=hi+1||(minR>=hi&&spare))return up(jumpFor(w,minR>=hi+2||easy,st),minR>=hi+1?`You beat ${hi} reps on ${es}`:`You hit ${hi} reps with reps to spare`);
+  if(minR>=hi){if(flat>=3)return up(jumpFor(w,false,st),`You’ve hit ${hi} reps for ${flat} sessions running`);
+    return R({w,r:hi+1,k:'hold',why:hard?`You reached ${hi} reps with little left in the tank. Get ${hi+1} on ${es}${at} and the weight goes up next time.`:`You reached ${hi} reps. Get ${hi+1} on ${es}${at} and the weight goes up next time. Rate the effort of every set and it can go up sooner, if you had 2+ reps left.`})}
+  if(minR<lo&&hard){const j=jumpFor(w,false,st);return R({w:Math.max(0,w-j),r:lo,k:'down',why:`${minR} reps was below your ${rgTxt(rg)} range even with 0–1 reps left. Drop ${kg(j)}kg and aim for ${lo}.`})}
+  const t=minR<lo?lo:Math.min(hi,minR+(easy?2:1));
+  /* Stuck: hold the weight first. Taking a week easy didn't improve growth or strength in a controlled trial (Coleman 2024), so going lighter comes later. */
+  if(flat>=5&&!easy){const l=lighter(w,st);if(l<w)return R({w:l,r:hi,k:'stall',why:`No extra reps at ${kg(w)}kg for ${flat} sessions. Drop to ${kg(l)}kg and build back up to ${hi} reps, or swap to a similar exercise for a few weeks.`});
+    return R({w,r:t,k:'stall',why:`No extra reps at ${kg(w)}kg for ${flat} sessions. Try adding a set, or swap to a similar exercise for a few weeks.`})}
+  if(flat>=3&&!easy)return R({w,r:t,k:'hold',why:`No extra reps at ${kg(w)}kg for ${flat} sessions. Keep the weight and aim for ${t}. ${spare?'You had reps left, so push each set closer to your limit.':'Resting longer between sets can help.'}`});
+  if(minR<lo)return R({w,r:lo,k:'reps',why:`Push for ${lo} reps on ${es}${at}, finishing each set with only 1–3 reps left in the tank.`});
+  return R({w,r:t,k:'reps',why:`Lowest set last time: ${minR} reps at ${kg(w)}kg. Aim for ${t} on ${es}${easy?', because you had 4+ reps left':''}.`})}
+/* Targets set by set. Sets at your heaviest weight share the suggestion. Lighter sets move up on their own results, never past the heaviest.
+   Sets under 70% of the heaviest are left alone: they're usually build-up or high-rep sets with a different aim. */
 function setPlan(h,sg,n){const hs=h?regSets(h.e).filter(x=>num(x.r)>0):[],T=h&&topOf(h.e),tw=T?T.w:0;
   return Array.from({length:n},(_,j)=>{const l=hs[j]||hs[hs.length-1],lw=l?num(l.w):0,light=!!l&&tw>0&&lw>0&&lw<tw;
-    if(light)return{w:sg&&sg.w>0?Math.min(lw,sg.w):lw,r:num(l.r),light};return{w:sg&&sg.w>0?sg.w:lw,r:sg?sg.r:l?num(l.r):''}})}
-function sugBox(sg,i){if(!sg)return'';const ic={up:'▲',down:'▼',hold:'■',reps:'+',stall:'↺'}[sg.k];
-  return `<div class="ovl ${sg.k}"><div><b>${ic} Today: ${kg(sg.w)}kg × ${sg.r}</b><p>${esc(sg.why)}</p></div>${i===undefined?'':`<button class="btn sm" data-apply="${i}">Use</button>`}</div>`}
+    if(!light)return{w:sg&&sg.w>0?sg.w:lw,r:sg?sg.r:l?num(l.r):''};if(!sg||!(sg.w>0))return{w:lw,r:num(l.r),light};
+    if(sg.off){const b=setBack(l,{k:sg.off},sg.st,sg.rg);return{w:Math.min(b.w,sg.w),r:b.r,light}}
+    if(lw<tw*0.7||sg.k==='down'||sg.k==='stall')return{w:Math.min(lw,sg.w),r:num(l.r),light};
+    const x=setNext(l,sg.rg,sg.st);if(x.w>sg.w)return{w:Math.max(lw,Math.min(x.w,sg.w)),r:x.up?sg.rg[0]:x.r,light,up:sg.w>lw};return{w:x.w,r:x.r,light,up:!!x.up}})}
+const stepLk=i=>`<button class="lk" data-stepo="${i}">Set a smaller weight step</button>`;
+function sugBox(sg,i,pl){if(!sg)return'';const ic={up:'▲',down:'▼',hold:'■',reps:'+',stall:'↺',back:'↻'}[sg.k],lt=(pl||[]).filter(x=>x.light&&x.w>0);
+  return `<div class="ovl ${sg.k}"><div><b>${ic} Today: ${sg.w>0?`${kg(sg.w)}kg × ${sg.r}`:`${sg.r} reps`}</b><p>${esc(sg.why)}</p>${lt.length?`<p class="ltr">Lighter set${lt.length>1?'s':''}: ${lt.map(x=>`${x.up?'<span class="up">▲</span> ':''}${kg(x.w)}kg × ${x.r}`).join(', ')}</p>`:''}${i!==undefined&&sg.g&&!stepSet(draft.ex[i].n,setupKey(draft.ex[i]))?stepLk(i):''}</div>${i===undefined||!(sg.w>0)?'':`<button class="btn sm" data-apply="${i}">Use</button>`}</div>`}
+/* Set-by-set targets: today's numbers for every set, and why they moved. */
+function perBox(pr,ps,h,i){const kn=(ps||[]).filter(x=>x.w>0),f=k=>(ps||[]).some(x=>x[k]),off=h&&ps&&(ps.find(x=>x.off)||{}).off,o=off?offFor(draft.ex[i].n,draft.id,h):null;
+  const why=o?o.k==='back'?`It’s been ${o.t}, so ease back in with these. Strength usually returns within a few weeks.`:`It’s been ${o.t} since you did this, so match last time first.`
+    :[f('up')?'▲ went up because you hit the top of that set’s range.':'',f('dn')?'▼ came down because you were below the range with 0–1 reps left.':'',f('g')?'Where the next weight up is more than a 10% jump, add a rep first.':''].filter(Boolean).join(' ')||(h?'Hit the top of a set’s range and that set goes up next time.':'Each set has its own target. Hit the top of a set’s range and that set goes up next time.');
+  return `<div class="ovl per${off?' back':''}"><div><b>Set by set: ${esc(pr.map(rgTxt).join(' · '))} reps</b>${kn.length?`<p class="ltr">Today: ${ps.filter(x=>x.w>0).map(x=>`${x.up?'<span class="up">▲</span> ':x.dn?'<span class="dn">▼</span> ':''}${kg(x.w)}kg × ${x.r}`).join(', ')}</p>`:''}<p>${why}</p>${f('g')&&!stepSet(draft.ex[i].n,setupKey(draft.ex[i]))?stepLk(i):''}</div></div>`}
+/* Weight step picker */
+let stepI=-1;
+function stepOpen(i){const e=draft&&draft.ex[i];if(!e)return;if(!e.n.trim()){toast('Name the exercise first');return}stepI=i;const cur=stepSet(e.n,setupKey(e)),t=setupTxt(e);
+  shOpen(`<h3>Weight steps</h3><p class="mute">What’s the smallest change you can make on ${esc(e.n.trim())}${t?` (${esc(t)})`:''}? Suggestions, warm-ups and the − + buttons will use it.</p>
+  <div class="chips stepc" role="group" aria-label="Smallest weight step">${STEPS.map(x=>`<button class="chip${x===cur?' on':''}" data-stepv="${x}" aria-pressed="${x===cur}">${x}kg</button>`).join('')}</div>
+  ${cur?'<button class="btn" data-stepv="0">Back to the usual steps</button>':''}<button class="btn" data-shclose>Cancel</button><p class="mute stepn">Usual steps: suggestions move by 2.5kg or more, and the buttons by ${STEP}kg.</p>`)}
+function stepPick(v){const i=stepI,e=draft&&draft.ex[i];if(!e)return;const b={...WS},k=stepKey(e.n,setupKey(e)),mine=regSets(e).some((x,j,a)=>x.w!==planW(e)[j]);if(v>0)WS[k]=v;else{delete WS[k];delete WS[key(e.n)]}
+  if(!LS.set('gt-step',WS)){WS=b;return}shClose();if(mine)exRedraw(i);else setupApply(i);toast(v>0?`${e.n.trim()} now moves in ${v}kg steps`:'Back to the usual steps')}
 
 /* ---------- MUSCLES AND WEEKLY SETS ----------
    Exercises that aren't in the library get their muscles from you (gt-exmus): 1 = main, .5 = assists.
@@ -874,12 +922,14 @@ function planCard(){return `<div class="card"><div class="ph"><div><h3>Suggested
   <div class="plx">${P.ex.map(([n,sets,rg])=>`<span>${esc(n)} <i>${sets}×${rgTxt(rg)}</i></span>`).join('')}</div></div>`}).join('')}
   <p class="mute" style="font-size:13px;margin:12px 0 0">Heavier compound lifts come first with lower reps; isolation work uses higher reps. If one of your routines already has the same name, the plan's version is added as “(suggested)” so nothing is overwritten.</p></div>`}
 function sciBox(){return `<details class="sci"><summary>How the suggestions work</summary><ul>
-  <li><b>Adding weight:</b> once every set beats the top of your rep range, or reaches it with 2+ reps to spare, the weight goes up about 5% (7.5% if it was easy), rounded to 2.5kg. This follows ACSM's guideline of 2–10% increases when you can do 1–2 reps more than your target.</li>
+  <li><b>Adding weight:</b> once every set beats the top of your rep range, or reaches it with 2+ reps to spare, the weight goes up about 5% (7.5% if it was easy). ACSM’s guideline is 2–10% once you can do 1–2 reps more than your target. If the smallest step is more than 10%, you add reps first. Tap <b>kg (±5)</b> above your sets to change an exercise’s step.</li>
+  <li><b>Lighter sets:</b> each one moves up on its own reps, but never past your heaviest set.</li>
   <li><b>Effort:</b> 1 = 4+ reps left, 2 = 2–3 left, 3 = 0–1 left. Research reviews link finishing sets close to failure with more muscle growth, while strength gains depend less on it. Aim to end most sets at 2 or 3.</li>
-  <li><b>Volume:</b> 10–20 hard sets per muscle per week. ACSM's 2026 review found 10+ weekly sets improved growth, and other reviews suggest 12–20 for trained lifters.</li>
-  <li><b>Frequency:</b> training each muscle at least twice a week tends to beat once a week when total sets are equal. With 4 sessions over 3 days, each muscle gets about 1.3 sessions a week.</li>
-  <li><b>Rest:</b> about 3 minutes for big compound lifts and 90 seconds for isolation. Studies found longer rests helped strength and growth, with little extra benefit beyond 90 seconds for growth.</li>
-  <li><b>Stalls:</b> no progress for 3 sessions at the same weight suggests dropping about 10% and building back up. This is common coaching practice rather than a research-proven figure.</li></ul>
+  <li><b>Getting stuck:</b> after 3 sessions with no extra reps, you hold the weight and keep trying. After 5, it suggests about 10% lighter or a similar exercise. In a 2024 trial, a week off in the middle of a programme didn’t improve growth or strength, so going lighter isn’t the first step. The 3 and 5 are common coaching practice, not research figures.</li>
+  <li><b>Time off:</b> strength holds up well for about 3–4 weeks. After 3 weeks you repeat your last numbers. After more than 4 you start about 10% lighter. Studies of longer breaks found strength came back within several weeks.</li>
+  <li><b>Volume:</b> 10–20 hard sets per muscle per week. ACSM’s 2026 review found 10+ weekly sets improved growth, and other reviews suggest 12–20 for trained lifters.</li>
+  <li><b>How often:</b> for growth, your total weekly sets matter more than how many days you spread them over. Strength does a little better with more frequent practice.</li>
+  <li><b>Rest:</b> about 3 minutes for big compound lifts and 90 seconds for isolation. Studies found longer rests helped strength and growth, with little extra benefit beyond 90 seconds for growth.</li></ul>
   <p class="mute">These are evidence-based defaults from group averages, not a personal programme.</p></details>`}
 
 /* ---------- WATCH DATA (Health Connect — Android app only) ----------
@@ -996,21 +1046,20 @@ function setupRow(e,i){const ms=machinesFor(e.n);if(e.m&&!ms.some(m=>key(m)===ke
   ${e.m||e.pl?`<div class="chips" role="group" aria-label="Pulley"><button class="chip${e.pl==='s'?' on':''}" data-pull="${i}" data-pv="s" aria-pressed="${e.pl==='s'}">Single pulley</button><button class="chip${e.pl==='d'?' on':''}" data-pull="${i}" data-pv="d" aria-pressed="${e.pl==='d'}">Double pulley</button></div>`:''}</div>`}
 function exRedraw(i){const c=document.querySelector(`.ex[data-i="${i}"]`);if(c)c.outerHTML=exCard(draft.ex[i],i)}
 /* keep weights in step with the chosen setup: refill untouched sets with that setup's suggestion */
+function planW(e){const sk=setupKey(e),h=hist(e.n,draft.id,sk)[0],pr=prOf(e),n=regSets(e).length;return(pr?sugPer(e.n,pr,n,draft.id,sk):setPlan(h,suggest(e.n,e.rg||rgFor(e.n),draft.id,sk),n)).map(p=>p&&p.w>0?kg(p.w):'')}
 function setupApply(i){const e=draft.ex[i];if(!e||e.s.some(x=>x.done||num(x.r)>0)){exRedraw(i);saveDraft();return}
-  const sk=setupKey(e),h=hist(e.n,draft.id,sk)[0],pr=prOf(e),rg=e.rg||rgFor(e.n);
-  if(pr){const ps=sugPer(e.n,pr,regSets(e).length,draft.id,sk);let j=0;e.s.forEach(x=>{if(!x.dr){const p=ps[j++];x.w=p&&p.w>0?kg(p.w):''}})}
-  else{const pl=setPlan(h,suggest(e.n,rg,draft.id,sk),regSets(e).length);let j=0;e.s.forEach(x=>{if(!x.dr){const p=pl[j++];x.w=p.w>0?kg(p.w):''}})}
+  const pl=planW(e);let j=0;e.s.forEach(x=>{if(!x.dr)x.w=pl[j++]});
   saveDraft();exRedraw(i)}
-function exCard(e,i){const RI=[];{let c=-1;e.s.forEach(x=>{if(!x.dr)c++;RI.push(Math.max(0,c))})}const sk=setupKey(e),h=hist(e.n,draft.id,sk)[0],hr=h?regSets(h.e):[],best=bestW(e.n,draft.id,sk),pr=prOf(e),ps=pr&&e.n.trim()?sugPer(e.n,pr,e.s.length,draft.id,sk):null,sg=!pr&&e.n.trim()?suggest(e.n,e.rg||rgFor(e.n),draft.id,sk):null,other=!h&&e.n.trim()&&hist(e.n,draft.id).length>0,pl=sg?setPlan(h,sg,RI.length?RI[RI.length-1]+1:0):[];
+function exCard(e,i){const RI=[];{let c=-1;e.s.forEach(x=>{if(!x.dr)c++;RI.push(Math.max(0,c))})}const sk=setupKey(e),h=hist(e.n,draft.id,sk)[0],hr=h?regSets(h.e):[],best=bestW(e.n,draft.id,sk),pr=prOf(e),ps=pr&&e.n.trim()?sugPer(e.n,pr,e.s.length,draft.id,sk):null,sg=!pr&&e.n.trim()?suggest(e.n,e.rg||rgFor(e.n),draft.id,sk):null,other=!h&&e.n.trim()&&hist(e.n,draft.id).length>0,pl=sg?setPlan(h,sg,RI.length?RI[RI.length-1]+1:0):[],bs=btnStep(e),ds=stepOf(e.n,sk);
   return `<div class="card ex" data-i="${i}"><div class="exh"><input class="f" autocomplete="off" data-exn="${i}" placeholder="Exercise" value="${esc(e.n)}" aria-label="Exercise name"><button class="x" data-rmex="${i}" aria-label="Remove exercise">×</button></div>
   ${e.n.trim()?setupRow(e,i):''}
   ${h?`<div class="last mute"><span>Last${setupTxt(e)?' on '+esc(setupTxt(e)):''} (${esc(fmtD(h.w.date,{day:'numeric',month:'short'}))}): ${esc(h.e.s.map(setTxt).join(', '))}</span>${best?`<span>Best: ${kg(best)}kg</span>`:''}<button class="lk" data-copy="${i}">Use last time’s numbers</button></div>`:'<div class="last mute">'+(e.n.trim()?(other&&setupTxt(e)?`First time on ${esc(setupTxt(e))}, so nothing to compare with yet`:other?'First time without a machine set, so nothing to compare with yet':'First time logging this one'):'')+'</div>'}
   <div data-musw="${i}">${musLine(i)}</div>
-  ${pr?`<div class="ovl per"><div><b>Set by set: ${esc(pr.map(rgTxt).join(' · '))} reps</b><p>${ps&&ps.some(x=>x.up)?'Weights are from last time, raised on the sets where you hit the top of the range.':h?'Weights are from last time. Hit the top of a set’s range and that set goes up next time.':'Each set has its own target. Hit the top of a set’s range and that set goes up next time.'}</p></div></div>`:sugBox(sg,i)}
+  ${pr?perBox(pr,ps,h,i):sugBox(sg,i,pl)}
   ${wuRows(e,i)}
-  <div class="srow hd"><span class="n">Set</span><span class="kh">kg (±5)</span><span class="rp">Reps</span><span class="eff eh">Effort</span><span class="kk">Done</span><span class="xh"></span></div>
-  ${e.s.map((s,j)=>{const rj=RI[j],dr=!!s.dr,pv=e.s[j-1],pw=pv?(num(pv.w)>0?num(pv.w):0):0,l=dr?{}:hr[rj]||{},ph=dr?{w:pw?kg(dropW(pw)):'',r:''}:ps?{w:ps[rj]&&ps[rj].w>0?kg(ps[rj].w):'',r:ps[rj]?ps[rj].r:''}:sg&&pl[rj]?{w:kg(pl[rj].w),r:pl[rj].r}:l,sl=dr?`Drop set after set ${rj+1}`:`Set ${rj+1}`;return `<div class="srow${s.done?' done':''}${dr?' drop':''}"><span class="n"${dr?' title="Drop set"':''}>${dr?'↘':rj+1}</span>
-   <div class="stp"><button type="button" data-step="${i}.${j}.-5" aria-label="${sl}: minus 5 kg">−</button><input class="f" inputmode="decimal" data-w="${i}.${j}" value="${esc(s.w)}" placeholder="${esc(ph.w??'')}" aria-label="${sl} weight in kg"><button type="button" data-step="${i}.${j}.5" aria-label="${sl}: plus 5 kg">+</button></div>
+  <div class="srow hd"><span class="n">Set</span><button class="kh stepb" data-stepo="${i}" aria-label="Weight steps: ${bs}kg. Change">kg (±${bs})</button><span class="rp">Reps</span><span class="eff eh">Effort</span><span class="kk">Done</span><span class="xh"></span></div>
+  ${e.s.map((s,j)=>{const rj=RI[j],dr=!!s.dr,pv=e.s[j-1],pw=pv?(num(pv.w)>0?num(pv.w):0):0,l=dr?{}:hr[rj]||{},ph=dr?{w:pw?kg(dropW(pw,ds)):'',r:''}:ps?{w:ps[rj]&&ps[rj].w>0?kg(ps[rj].w):'',r:ps[rj]?ps[rj].r:''}:sg&&pl[rj]?{w:kg(pl[rj].w),r:pl[rj].r}:l,sl=dr?`Drop set after set ${rj+1}`:`Set ${rj+1}`;return `<div class="srow${s.done?' done':''}${dr?' drop':''}"><span class="n"${dr?' title="Drop set"':''}>${dr?'↘':rj+1}</span>
+   <div class="stp"><button type="button" data-step="${i}.${j}.-1" aria-label="${sl}: minus ${bs} kg">−</button><input class="f" inputmode="decimal" data-w="${i}.${j}" value="${esc(s.w)}" placeholder="${esc(ph.w??'')}" aria-label="${sl} weight in kg"><button type="button" data-step="${i}.${j}.1" aria-label="${sl}: plus ${bs} kg">+</button></div>
    <input class="f rp" inputmode="numeric" data-r="${i}.${j}" value="${esc(s.r)}" placeholder="${esc(ph.r??'')}" aria-label="${sl} reps">
    <div class="eff"><span class="el">Effort</span><div class="seg" role="group" aria-label="Set ${j+1} effort">${[1,2,3].map(n=>`<button class="d${n}" data-d="${i}.${j}.${n}" aria-pressed="${s.d===n}" title="${DIFF[n]}">${n}</button>`).join('')}</div><button class="lbs" data-lbopen="${i}.${j}" aria-label="Set ${j+1}: convert pounds to kg">lb</button></div>
    <button class="tick${s.done?' on':''}" data-tick="${i}.${j}" aria-pressed="${!!s.done}" aria-label="Mark set ${j+1} done">✓</button>
@@ -1161,7 +1210,9 @@ document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.exn===und
     c.outerHTML=exCard(draft.ex[i],i);fillList();if(sel){const n=document.querySelector(`[data-${sel[0]}="${sel[1]}"]`);if(n)n.focus()}},0)});
 document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;if(d.who!==undefined){nameOpen(false);return}if(d.wu!==undefined){wuOpen(+d.wu);return}if(d.wuclose!==undefined){wuClose();return}if(d.wuadd!==undefined){wuAdd();return}if(d.wurm){const[i,k]=ij(d.wurm);draft.ex[i].wu.splice(k,1);if(!draft.ex[i].wu.length)delete draft.ex[i].wu;saveDraft();wuRefresh(i);return}if(d.wuclear!==undefined){delete draft.ex[+d.wuclear].wu;saveDraft();wuRefresh(+d.wuclear);return}if(d.lbopen!==undefined){lbOpen(d.lbopen);return}if(d.lbclose!==undefined){lbClose();return}if(d.lbuse){lbUse(d.lbuse);return}if(d.eq){sugEq=sugEq===d.eq?'':d.eq;renderSug();return}if(d.sg){pickSug(+d.sg);return}const prev=armed;armed=null;
   if(d.start!==undefined)startW(d.start);
-  else if(d.step){const[i,j,dl]=ij(d.step),s=draft.ex[i].s[j],inp=$(`[data-w="${i}.${j}"]`);const base=s.w!==''?num(s.w):num(inp&&inp.placeholder);setW(i,j,kg(Math.max(0,base+dl)))}
+  else if(d.step){const[i,j,dl]=ij(d.step),s=draft.ex[i].s[j],inp=$(`[data-w="${i}.${j}"]`);const base=s.w!==''?num(s.w):num(inp&&inp.placeholder);setW(i,j,kg(Math.max(0,base+dl*btnStep(draft.ex[i]))))}
+  else if(d.stepo!==undefined)stepOpen(+d.stepo);
+  else if(d.stepv!==undefined)stepPick(+d.stepv);
   else if(d.addex!==undefined){draft.ex.push({n:'',s:blank3()});saveDraft();render();const ins=document.querySelectorAll('[data-exn]');ins[ins.length-1].focus()}
   else if(d.rmex!==undefined){draft.ex.splice(+d.rmex,1);saveDraft();render()}
   else if(d.adds!==undefined){const s=draft.ex[+d.adds].s,p=[...s].reverse().find(x=>!x.dr)||{};s.push({w:p.w||'',r:'',d:0});saveDraft();render()}
@@ -1172,7 +1223,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
     const M=LS.get('gt-mach')||{},k=key(e.n);M[k]=M[k]||[];if(!M[k].some(x=>key(x)===key(v)))M[k].push(v);LS.set('gt-mach',M);e.m=v;shClose();setupApply(i)}
   else if(d.addd!==undefined){const i=+d.addd,s=draft.ex[i].s,p=s[s.length-1];if(!p){toast('Add a set first');return}
     let pw=num(p.w);if(!(pw>0)){const el=$(`[data-w="${i}.${s.length-1}"]`);pw=el?num(el.value||el.placeholder):0}
-    s.push({w:pw>0?kg(dropW(pw)):'',r:'',d:0,dr:1});saveDraft();render();const r=$(`[data-r="${i}.${s.length-1}"]`);if(r)r.focus()}
+    s.push({w:pw>0?kg(dropW(pw,stepOf(draft.ex[i].n,setupKey(draft.ex[i])))):'',r:'',d:0,dr:1});saveDraft();render();const r=$(`[data-r="${i}.${s.length-1}"]`);if(r)r.focus()}
   else if(d.rms!==undefined){const[i,j]=ij(d.rms);draft.ex[i].s.splice(j,1);saveDraft();render()}
   else if(d.d){const[i,j,n]=ij(d.d),s=draft.ex[i].s[j];s.d=s.d===n?0:n;saveDraft();b.parentNode.querySelectorAll('button').forEach((x,k)=>x.setAttribute('aria-pressed',s.d===k+1))}
   else if(d.copy!==undefined){const i=+d.copy,h=hist(draft.ex[i].n,draft.id,setupKey(draft.ex[i]))[0];if(h){draft.ex[i].s=h.e.s.map(s=>{const o={w:String(s.w),r:String(s.r),d:0};if(s.dr)o.dr=1;return o});saveDraft();render()}}
@@ -1276,7 +1327,7 @@ document.addEventListener('click',e=>{if(e.target&&e.target.id==='sh')shClose()}
    A backup is one file you keep wherever you like. It holds your workouts, routines, food diary and settings.
    Friends is left out on purpose: its private keys should never sit in a file.
    Restoring adds what's missing on this phone and never deletes anything. */
-const BK_KEYS=['gt-w','gt-r','gt-exmus','gt-mach','gt-name','gt-fd','gt-foods','gt-recipes','gt-ftgt','gt-hr','gt-rest','gt-nstyle','gt-logmode','gt-ahhide'];
+const BK_KEYS=['gt-w','gt-r','gt-exmus','gt-mach','gt-step','gt-name','gt-fd','gt-foods','gt-recipes','gt-ftgt','gt-hr','gt-rest','gt-nstyle','gt-logmode','gt-ahhide'];
 const isObj=x=>!!x&&typeof x==='object'&&!Array.isArray(x),pl=(n,a,b)=>`${n.toLocaleString('en-GB')} ${n===1?a:b||a+'s'}`;
 function bkMake(){const data={};for(const k of BK_KEYS){const v=LS.get(k);if(v!=null)data[k]=v}data['gt-w']=D.w;data['gt-r']=D.r;return JSON.stringify({app:'gym-tracker',v:1,at:Date.now(),data})}
 function bkDone(){LS.set('gt-bk',{at:Date.now(),n:D.w.length});const f=$('#sfull');if(f)f.hidden=true;toast('Backup saved');if(view==='progress')render()}
@@ -1310,6 +1361,7 @@ function bkRead(txt){let j;try{j=JSON.parse(String(txt||'').replace(/^﻿/,''))}
   const F=Object.assign({},LS.get('gt-fd')||{});add.d=0;if(isObj(d['gt-fd']))for(const k in d['gt-fd']){if(!cD(k)||!Array.isArray(d['gt-fd'][k]))continue;const inc=d['gt-fd'][k].map(cFood).filter(Boolean),had=(F[k]||[]).length,[l]=by(F[k]||[],inc);if(l.length){F[k]=l;if(!had)add.d++}}out['gt-fd']=F;
   const X=LS.get('gt-exmus')||{},xm={};if(isObj(d['gt-exmus']))for(const n in d['gt-exmus']){const m={},v=d['gt-exmus'][n];if(isObj(v))for(const k of MUS_ALL)if(v[k]===1||v[k]===.5)m[k]=v[k];if(Object.keys(m).length)xm[key(n)]=m}out['gt-exmus']=Object.assign(xm,X);
   const M=Object.assign({},LS.get('gt-mach')||{});if(isObj(d['gt-mach']))for(const n in d['gt-mach'])if(Array.isArray(d['gt-mach'][n])){const l=(M[n]||[]).slice();for(const x of d['gt-mach'][n])if(typeof x==='string'&&x.trim()&&!l.some(y=>key(y)===key(x)))l.push(x.slice(0,30));M[key(n)]=l}out['gt-mach']=M;
+  const Z=LS.get('gt-step')||{},zm={};if(isObj(d['gt-step']))for(const n in d['gt-step'])if(STEPS.includes(d['gt-step'][n]))zm[n.slice(0,200)]=d['gt-step'][n];out['gt-step']=Object.assign(zm,Z);
   if(isObj(d['gt-hr'])){const h={};for(const k in d['gt-hr']){const v=d['gt-hr'][k];if(cId(k)&&isObj(v)&&v.avg)h[k]={avg:cN(v.avg),max:v.max?cN(v.max):null,kcal:v.kcal?cN(v.kcal):null,at:typeof v.at==='number'?v.at:Date.now()}}out['gt-hr']=Object.assign(h,LS.get('gt-hr')||{})}
   const T=d['gt-ftgt'],mine=LS.get('gt-ftgt');if(isObj(T)&&!(mine&&mine.set)){out['gt-ftgt']={k:cN(T.k)||2400,p:cN(T.p),c:cN(T.c),f:cN(T.f),band:[5,10,15].includes(T.band)?T.band:10,set:!!T.set}}
   if(!getName()&&typeof d['gt-name']==='string'&&d['gt-name'].trim())out['gt-name']=d['gt-name'].trim().slice(0,24);
