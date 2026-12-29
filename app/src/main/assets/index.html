@@ -142,7 +142,7 @@ main.wrap{padding-top:clamp(14px,3vw,22px);padding-bottom:calc(150px + env(safe-
 #rest[hidden]{display:none}.rbar{height:4px;background:var(--field)}.rbar i{display:block;height:100%;width:0;background:var(--acc);transition:width .25s linear}
 .rrow2{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px}.rrow2>div{flex:1;min-width:0}.rrow2 small{display:block;font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rrow2 b{font-size:26px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}#rest.fin b{color:var(--upt)}#rest.fin .rbar i{background:var(--up)}
-.dl{font-size:12.5px;font-weight:600;color:var(--mute)}.dl.up{color:var(--upt)}.dl.dn{color:var(--dn)}
+.dl{font-size:12.5px;font-weight:600;color:var(--mute)}.dl .up{color:var(--upt)}.dl .dn{color:var(--dn)}
 @media(max-width:600px){.srow{grid-template-columns:22px minmax(0,1.6fr) minmax(0,1fr) 44px;grid-template-areas:"n kg r k" ". e e x"}.srow.wu{grid-template-areas:"n kg r k"}.srow.wu>.x{display:none}.srow.hd .xh{display:none}.srow.hd .eh{display:none}.eff .el{display:inline}}
 .srow .n{font-weight:600;color:var(--mute);text-align:center;position:relative}
 .srow input{text-align:center;padding:0 4px}
@@ -930,7 +930,9 @@ function rCard(r){const o=openR.has(view+':'+r.id),n=r.ex.length;
 function elapTxt(d,editing){const dt=fmtD(d.date||today(),{weekday:'short',day:'numeric',month:'short'});if(editing||!d.st)return dt;return dt+' · '+Math.max(0,Math.round((Date.now()-d.st)/6e4))+' min'}
 setInterval(()=>{const e=document.getElementById('elap');if(e&&draft&&view==='log')e.textContent=elapTxt(draft,D.w.some(w=>w.id===draft.id))},30000);
 const blank3=()=>Array.from({length:3},()=>({w:'',r:'',d:0}));
-function updPB(i,j){const e=draft.ex[i],el=$(`[data-pb="${i}.${j}"]`),h=hist(e.n,draft.id)[0];if(el)el.innerHTML=pbTag(e,e.s[j],bestW(e.n,draft.id),h&&h.e.s[j])}
+function updPB(i,j){const e=draft.ex[i],el=$(`[data-pb="${i}.${j}"]`);if(el)el.innerHTML=pbTag(e,e.s[j],bestW(e.n,draft.id,setupKey(e)),lastSet(e,j))}
+/* The set to compare with: same exercise, same machine and pulley, same working-set number (drop sets aren't compared or counted). */
+function lastSet(e,j){const x=e.s[j];if(!x||x.dr)return null;const h=hist(e.n,draft.id,setupKey(e))[0];return h?regSets(h.e)[e.s.slice(0,j).filter(y=>!y.dr).length]||null:null}
 function setF(f,i,j,v){const ex=draft.ex[i],old=ex.s[j][f];v=String(v);ex.s[j][f]=v;const inp=$(`[data-${f}="${i}.${j}"]`);if(inp&&inp.value!==v)inp.value=v;updPB(i,j);
   if(j===0)ex.s.forEach((o,k)=>{if(k>0&&(o[f]===''||o[f]===old)){o[f]=v;const x=$(`[data-${f}="${i}.${k}"]`);if(x)x.value=v;updPB(i,k)}});saveDraft()}
 const setW=(i,j,v)=>setF('w',i,j,v);
@@ -978,10 +980,13 @@ function exCard(e,i){const RI=[];{let c=-1;e.s.forEach(x=>{if(!x.dr)c++;RI.push(
    <div class="eff"><span class="el">Effort</span><div class="seg" role="group" aria-label="Set ${j+1} effort">${[1,2,3].map(n=>`<button class="d${n}" data-d="${i}.${j}.${n}" aria-pressed="${s.d===n}" title="${DIFF[n]}">${n}</button>`).join('')}</div><button class="lbs" data-lbopen="${i}.${j}" aria-label="Set ${j+1}: convert pounds to kg">lb</button></div>
    <button class="tick${s.done?' on':''}" data-tick="${i}.${j}" aria-pressed="${!!s.done}" aria-label="Mark set ${j+1} done">✓</button>
    <button class="x" data-rms="${i}.${j}" aria-label="Remove set ${j+1}">×</button></div>
-   <div class="pbw" data-pb="${i}.${j}" style="margin:-2px 0 8px 30px">${pbTag(e,s,best,dr?null:hr[rj])}</div>`}).join('')}
+   <div class="pbw" data-pb="${i}.${j}" style="margin:-2px 0 8px 30px">${pbTag(e,s,best,lastSet(e,j))}</div>`}).join('')}
   <div class="sadds"><button class="btn sm" data-adds="${i}">+ Add set</button><button class="btn sm" data-addd="${i}">+ Add drop set</button></div></div>`}
 function pbTag(e,s,best,ls){const w=num(s.w),out=[];if(e.n.trim()&&num(s.r)>0&&w>0&&best>0&&w>best)out.push(`<span class="pb">NEW PB</span>`);
-  if(ls&&w>0&&num(ls.w)>0){const dl=Math.round((w-num(ls.w))*10)/10;out.push(dl>0?`<span class="dl up">▲ +${kg(dl)}kg vs last</span>`:dl<0?`<span class="dl dn">▼ ${kg(dl)}kg vs last</span>`:`<span class="dl">Same as last (${kg(w)}kg × ${num(ls.r)})</span>`)}return out.join(' ')}
+  if(ls&&num(ls.r)>0){const lw=num(ls.w),r=num(s.r),lt=lw>0?`${kg(lw)}kg × ${num(ls.r)}`:`${num(ls.r)} rep${num(ls.r)===1?'':'s'}`,blank=!(w>0)&&lw>0;
+    if(!(r>0)||blank)out.push(`<span class="dl">Last ${lt}</span>`);
+    else{const dw=Math.round((w-lw)*10)/10,dr=r-num(ls.r),n=Math.abs(dr),rt=dr?`${n} ${dr>0?'more':'fewer'} rep${n===1?'':'s'}`:'same reps',c=dw||dr;
+      out.push(c?`<span class="dl"><span class="${c>0?'up':'dn'}">${c>0?'▲':'▼'} ${dw?`${dw>0?'+':'−'}${kg(Math.abs(dw))}kg`:rt}</span>${dw?`, ${rt}`:''} · last ${lt}</span>`:`<span class="dl">Same as last · ${lt}</span>`)}}return out.join(' ')}
 function saveAsRoutine(){const d=draft,name=d.name.trim();if(!name){toast('Give the workout a name first');const n=$('#wname');if(n)n.focus();return}
   const ex=d.ex.filter(e=>e.n.trim()).map(e=>{const o={n:e.n.trim(),sets:Math.max(1,regSets(e).length),rg:e.rg||rgFor(e.n)};if(prOf(e))o.pr=Array.from({length:o.sets},(_,j)=>[...prAt(e.pr,j)]);return o});if(!ex.length){toast('Add an exercise first');return}
   const ex0=D.r.find(r=>key(r.name)===key(name)),rid=ex0?ex0.id:uid('r');put('r',{id:rid,name,ex});d.rid=rid;saveDraft();actToast(ex0?`Routine “${name}” updated`:`Saved “${name}” to your routines`,'View',()=>{location.hash='#routines'})}
