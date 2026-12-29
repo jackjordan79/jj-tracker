@@ -42,6 +42,8 @@ public class MainActivity extends Activity {
     private WebView web;
     private HealthBridge health;
     private static final int FILE_CODE = 4711;
+    private static final int SAVE_CODE = 4712;
+    private String saveText;
     private ValueCallback<Uri[]> fileCb;
     private static final ExecutorService NET = Executors.newFixedThreadPool(3);
 
@@ -89,10 +91,14 @@ public class MainActivity extends Activity {
                 fileCb = cb;
                 Intent i = new Intent(Intent.ACTION_GET_CONTENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
-                i.setType("*/*");
+                String accept = params != null && params.getAcceptTypes() != null ? String.join(",", params.getAcceptTypes()) : "";
+                boolean photo = accept.contains("image/");
+                boolean table = accept.contains("csv") || accept.contains("sheet");
+                i.setType(photo ? "image/*" : "*/*");
+                if (table) // Backups are shown without a filter: file apps label them in different ways.
                 i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"text/csv", "text/comma-separated-values", "text/plain", "application/csv", "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/octet-stream"});
                 try {
-                    startActivityForResult(Intent.createChooser(i, "Choose your export file"), FILE_CODE);
+                    startActivityForResult(Intent.createChooser(i, photo ? "Choose a photo" : table ? "Choose your export file" : "Choose your backup"), FILE_CODE);
                 } catch (Exception e) {
                     fileCb = null;
                     return false;
@@ -244,6 +250,24 @@ public class MainActivity extends Activity {
             return p.getString("fcm", "");
         }
 
+        /** Saves a backup file wherever you choose, such as Google Drive or Downloads. Answers via window.__jjSaved. */
+        @JavascriptInterface
+        public void saveFile(final String name, final String text) {
+            runOnUiThread(() -> {
+                saveText = text;
+                Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("application/json");
+                i.putExtra(Intent.EXTRA_TITLE, name);
+                try {
+                    startActivityForResult(i, SAVE_CODE);
+                } catch (Exception e) {
+                    saveText = null;
+                    saved("err");
+                }
+            });
+        }
+
         /** Scans a food barcode with Google's scanner (no camera permission; images stay on the phone). Answers via window.__jjScan. */
         @JavascriptInterface
         public void scanBarcode() {
@@ -305,6 +329,30 @@ public class MainActivity extends Activity {
                 & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
     }
 
+    private void saved(String r) {
+        if (web != null) web.evaluateJavascript("window.__jjSaved&&window.__jjSaved(" + JSONObject.quote(r) + ")", null);
+    }
+
+    /** Writes the backup off the main thread, then tells the page whether it worked. */
+    private void writeBackup(final Uri to, final String text) {
+        NET.execute(() -> {
+            boolean ok = false;
+            for (String mode : new String[]{"wt", "w"}) { // some file apps don't support "wt"
+                try (OutputStream os = getContentResolver().openOutputStream(to, mode)) {
+                    if (os != null) {
+                        os.write(text.getBytes(StandardCharsets.UTF_8));
+                        os.flush();
+                        ok = true;
+                    }
+                } catch (Exception ignored) {
+                }
+                if (ok) break;
+            }
+            final String r = ok ? "ok" : "err";
+            runOnUiThread(() -> saved(r));
+        });
+    }
+
     private void scanResult(String v) {
         if (web != null) web.evaluateJavascript("window.__jjScan&&window.__jjScan(" + JSONObject.quote(v) + ")", null);
     }
@@ -337,12 +385,15 @@ public class MainActivity extends Activity {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
-        // Back moves between tabs; from the first screen it leaves the app.
-        if (web.canGoBack()) {
-            web.goBack();
-        } else {
-            super.onBackPressed();
-        }
+        // Back first closes a pop-up or steps back inside Friends, then moves between tabs; from the first screen it leaves the app.
+        web.evaluateJavascript("!!(window.__jjBack&&window.__jjBack())", handled -> {
+            if ("true".equals(handled)) return;
+            if (web.canGoBack()) {
+                web.goBack();
+            } else {
+                MainActivity.super.onBackPressed();
+            }
+        });
     }
 
     @Override
@@ -353,6 +404,16 @@ public class MainActivity extends Activity {
                 Uri u = (resultCode == RESULT_OK && data != null) ? data.getData() : null;
                 fileCb.onReceiveValue(u != null ? new Uri[]{u} : null);
                 fileCb = null;
+            }
+            return;
+        }
+        if (requestCode == SAVE_CODE) {
+            Uri to = (resultCode == RESULT_OK && data != null) ? data.getData() : null;
+            String text = saveText;
+            saveText = null;
+            if (to != null) {
+                if (text != null) writeBackup(to, text);
+                else saved("err");
             }
             return;
         }
