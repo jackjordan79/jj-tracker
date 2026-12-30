@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Internet is used only by the optional Friends tab, after you create or join a group.
-     Your workout log stays on the phone; group messages and summaries are end-to-end encrypted. -->
+<!-- Internet is used by food lookups, the optional Friends tab and the optional automatic backup.
+     Friends never see your full workout log. Messages, summaries and automatic backups are encrypted on the phone first. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
@@ -27,6 +27,8 @@
     </queries>
     <application
         android:allowBackup="true"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="Gym Tracker"

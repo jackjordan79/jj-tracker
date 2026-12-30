@@ -27,6 +27,9 @@ import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
 
 import org.json.JSONObject;
 
+import java.io.FileOutputStream;
+import java.io.FileInputStream;
+import java.io.File;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -248,6 +251,38 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) {
             }
             return p.getString("fcm", "");
+        }
+
+        /** Keeps a readable copy (without Friends) that Android's own Google backup can include. Written to a new file first, so it's never half-saved. */
+        @JavascriptInterface
+        public synchronized boolean keepCopy(final String text) {
+            File tmp = new File(getFilesDir(), "gt-backup.tmp");
+            try {
+                try (FileOutputStream os = new FileOutputStream(tmp)) {
+                    os.write(text.getBytes(StandardCharsets.UTF_8));
+                    os.getFD().sync();
+                }
+                return tmp.renameTo(new File(getFilesDir(), "gt-backup.json"));
+            } catch (Exception e) {
+                tmp.delete();
+                return false;
+            }
+        }
+
+        /** The copy above, which Android may have brought over from an old phone. Empty if there isn't one. */
+        @JavascriptInterface
+        public synchronized String readCopy() {
+            File f = new File(getFilesDir(), "gt-backup.json");
+            if (!f.exists()) return "";
+            try (InputStream is = new FileInputStream(f)) {
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = is.read(buf)) > 0) out.write(buf, 0, n);
+                return out.toString("UTF-8");
+            } catch (Exception e) {
+                return "";
+            }
         }
 
         /** Saves a backup file wherever you choose, such as Google Drive or Downloads. Answers via window.__jjSaved. */

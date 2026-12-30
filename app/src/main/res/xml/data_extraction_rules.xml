@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and newer: the same, for Google backup and for copying straight to a new phone. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="gt-backup.json" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="gt-backup.json" />
+    </device-transfer>
+</data-extraction-rules>
