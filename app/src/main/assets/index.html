@@ -57,7 +57,7 @@ header{padding:calc(14px + env(safe-area-inset-top)) 0 0}
 #acttoast button{flex:none;border:0;background:none;color:var(--b1);font:inherit;font-weight:700;padding:8px 10px;cursor:pointer}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--bar);border-top:0.5px solid var(--line);padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
 /* iPhone: give fixed bars their own layer so they stay pinned to the bottom while long pages scroll */
-nav,.ffab{-webkit-transform:translate3d(0,0,0);transform:translate3d(0,0,0);-webkit-backface-visibility:hidden;backface-visibility:hidden;will-change:transform}
+nav,.ffab,#wbar{-webkit-transform:translate3d(0,0,0);transform:translate3d(0,0,0);-webkit-backface-visibility:hidden;backface-visibility:hidden;will-change:transform}
 html{overscroll-behavior-y:none}
 .tabs{display:flex;max-width:780px;margin:0 auto}
 .tabs a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:50px;justify-content:center;color:var(--mute);text-decoration:none;font-size:11.5px;font-weight:600}
@@ -232,6 +232,7 @@ td.r,th.r{text-align:right;white-space:nowrap}
   <section id="v-routines" hidden></section>
   <section id="v-friends" hidden></section>
 </main>
+<div id="wbar" hidden><div class="wrap"><div class="wbt"><b id="wbName"></b><small id="wbInfo"></small></div><button class="btn pri" data-savew>Finish</button></div></div>
 <datalist id="exlist"></datalist>
 
 <style>
@@ -249,6 +250,11 @@ td.r,th.r{text-align:right;white-space:nowrap}
 <style>
 .lbs{flex:none;min-width:42px;height:44px;margin-left:auto;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--acc);font-weight:700;font-size:13px;cursor:pointer}
 .lgh{flex-wrap:nowrap;align-items:flex-start}.lgh>div{min-width:0}.lgh h2{margin-top:2px;overflow-wrap:anywhere}.lgh .fin{flex:none}.lgh h2.long{font-size:22px;line-height:1.2;letter-spacing:-.02em}.lhead .f{background:var(--card);border:1px solid var(--line)}.fin{min-width:96px}
+.finend{width:100%;margin:18px 0 26px;min-height:54px}.finend:not(.pri){background:var(--card);background:color-mix(in srgb,var(--acc) 12%,var(--bg));color:var(--acc)}.finend+.acts{margin-bottom:44px}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .finend:not(.pri){background:color-mix(in srgb,var(--acc) 26%,var(--bg))}}:root[data-theme=dark] .finend:not(.pri){background:color-mix(in srgb,var(--acc) 26%,var(--bg))}
+#wbar{position:fixed;left:0;right:0;top:0;z-index:30;background:var(--bar);border-bottom:.5px solid var(--line);padding-top:env(safe-area-inset-top)}#wbar[hidden]{display:none}
+#wbar .wrap{display:flex;align-items:center;gap:12px;padding-top:7px;padding-bottom:7px}.wbt{flex:1;min-width:0;display:grid}.wbt b{font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wbt small{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}#wbar .btn{flex:none;min-height:44px;min-width:92px;padding:0 16px}
+html.wbon{scroll-padding-top:calc(68px + env(safe-area-inset-top))}
 .tset{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 16px}.tset .nsel{flex:1 1 220px}
 .nsel{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;font-size:14px;color:var(--mute)}
 .wsum{display:grid;gap:3px;width:100%;text-align:left;border:0;background:none;padding:0;cursor:pointer;color:inherit}.wt{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.wt b{font-size:17px;min-width:0;overflow-wrap:anywhere}.wt .mute{flex:none;font-size:13.5px;white-space:nowrap}.meta2{font-size:14px;color:var(--mute)}
@@ -630,7 +636,7 @@ function actToast(t,label,fn){let b=document.getElementById('acttoast');if(!b){b
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2400)}
 
 const IDLE=30*6e4;
-function saveDraft(){if(draft)draft.la=Date.now();LS.set('gt-draft',draft)}
+function saveDraft(){if(draft)draft.la=Date.now();LS.set('gt-draft',draft);finSoon()}
 /* Both return false (or a promise of false) if the change couldn't be saved, and put things back as they were. */
 function kSave(k,before){if(LS.set('gt-'+k,D[k])){if(window.socDirty)socDirty(k);if(window.abDirty)abDirty(k);return true}D[k]=before;render();return false}
 function put(k,o){const before=D[k].slice(),a=D[k],i=a.findIndex(x=>x.id===o.id);i<0?a.push(o):a[i]=o;
@@ -1024,8 +1030,21 @@ function rCard(r){const o=openR.has(view+':'+r.id),n=r.ex.length;
   <div class="row-acts"><button class="btn sm pri" data-rstart="${esc(r.id)}">Start workout</button><button class="btn sm" data-redit="${esc(r.id)}">Edit</button><button class="btn sm" data-rdel="${esc(r.id)}">${armed==='r'+r.id?'Tap again to delete':'Delete'}</button></div></div>`:''}</div>`}
 
 /* ---------- LOG ---------- */
-function elapTxt(d,editing){const dt=fmtD(d.date||today(),{weekday:'short',day:'numeric',month:'short'});if(editing||!d.st)return dt;const now=Date.now(),m=Math.max(0,Math.round(((d.la&&now-d.la>IDLE?d.la:now)-d.st)/6e4));return m>360?dt:dt+' · '+m+' min'}
-setInterval(()=>{const e=document.getElementById('elap');if(e&&draft&&view==='log')e.textContent=elapTxt(draft,D.w.some(w=>w.id===draft.id))},30000);
+/* Minutes so far. Stops at your last change if the workout has been left alone, and shows nothing past 6 hours. */
+function elapMin(d){if(!d.st)return null;const now=Date.now(),m=Math.max(0,Math.round(((d.la&&now-d.la>IDLE?d.la:now)-d.st)/6e4));return m>360?null:m}
+function elapTxt(d,editing){const dt=fmtD(d.date||today(),{weekday:'short',day:'numeric',month:'short'}),m=editing?null:elapMin(d);return m===null?dt:dt+' · '+m+' min'}
+/* Finish is in three places: the header, a slim bar once the header has scrolled away, and the end of the page.
+   The bar steps aside when the end button is on screen. The end button turns solid once every set is ticked. */
+let finQ=0;
+function finUI(){finQ=0;const bar=$('#wbar'),end=$('#finEnd'),top=$('#v-log .fin'),on=view==='log'&&!!draft&&!!end&&!!top;let show=false;
+  if(on){const ss=draft.ex.flatMap(e=>e.s),k=ss.filter(x=>x.done).length,n=ss.length,ed=D.w.some(w=>w.id===draft.id),m=ed?null:elapMin(draft);
+    end.classList.toggle('pri',n>0&&k===n);const inset=parseFloat(getComputedStyle(bar).paddingTop)||0,navH=$('nav').offsetHeight;
+    show=top.getBoundingClientRect().bottom<inset&&end.getBoundingClientRect().bottom>innerHeight-navH;
+    if(show){$('#wbName').textContent=draft.name.trim()||(ed?'Edit workout':'Today’s workout');$('#wbInfo').textContent=[ed?'Editing':m===null?'':m+' min',n?`${k} of ${n} set${n===1?'':'s'}`:''].filter(Boolean).join(' · ')}}
+  if(bar.hidden===show){bar.hidden=!show;document.documentElement.classList.toggle('wbon',show)}}
+function finSoon(){if(!finQ)finQ=requestAnimationFrame(finUI)}
+addEventListener('scroll',finSoon,{passive:true});addEventListener('resize',finSoon);
+setInterval(()=>{const e=document.getElementById('elap');if(e&&draft&&view==='log')e.textContent=elapTxt(draft,D.w.some(w=>w.id===draft.id));finSoon()},30000);
 const blank3=()=>Array.from({length:3},()=>({w:'',r:'',d:0}));
 function updPB(i,j){const e=draft.ex[i],el=$(`[data-pb="${i}.${j}"]`);if(el)el.innerHTML=pbTag(e,e.s[j],bestW(e.n,draft.id,setupKey(e)),lastSet(e,j))}
 /* The set to compare with: same exercise, same machine and pulley, same working-set number (drop sets aren't compared or counted). */
@@ -1053,6 +1072,7 @@ function renderWorkoutLog(){const v=$('#v-log');
   <p class="legend"><span>Effort = reps left in the tank:</span><span><i class="dot c1"></i>1 · 4+</span><span><i class="dot c2"></i>2 · 2–3</span><span><i class="dot c3"></i>3 · 0–1</span></p>
   ${d.ex.map((e,i)=>exCard(e,i)).join('')}
   <button class="btn" data-addex style="width:100%">+ Add exercise</button>
+  <button class="btn finend" id="finEnd" data-savew>Finish workout</button>
   <div class="acts"><button class="btn" data-saver>${D.r.some(r=>key(r.name)===key(d.name)&&d.name.trim())?"Update routine":"Save as routine"}</button><button class="btn" data-discard>${armed==='discard'?'Tap again to discard':'Discard'}</button></div>`}
 function setupRow(e,i){const ms=machinesFor(e.n);if(e.m&&!ms.some(m=>key(m)===key(e.m)))ms.push(e.m);
   return `<div class="setup"><div class="chips" role="group" aria-label="Machine">${ms.map(m=>`<button class="chip${key(m)===key(e.m||'')?' on':''}" data-mach="${i}" data-mv="${esc(m)}" aria-pressed="${key(m)===key(e.m||'')}">${esc(m)}</button>`).join('')}<button class="chip add" data-machadd="${i}">+ Machine</button></div>
@@ -1212,7 +1232,7 @@ function rObj(ex){const o={id:rEdit.id,name:rEdit.name.trim(),ex},old=D.r.find(r
 
 /* ---------- ROUTING & RENDER ---------- */
 const VIEWS=['progress','log','history','routines','friends'];
-function render(){fillList();for(const n of VIEWS){$('#v-'+n).hidden=n!==view}if(view!=='friends')chatLeave();
+function render(){finSoon();fillList();for(const n of VIEWS){$('#v-'+n).hidden=n!==view}if(view!=='friends')chatLeave();
   document.querySelectorAll('.tabs a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+view?'page':'false'));
   ({log:renderLog,history:renderHistory,progress:renderProgress,routines:renderRoutines,friends:renderFriends})[view]()}
 /* Left open overnight: everything that means "today" moves to the new day. Waits while you're typing or a pop-up is open. */
