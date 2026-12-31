@@ -396,6 +396,8 @@ body.ckb #fchat{position:fixed;left:0;right:0;top:0;z-index:35;background:var(--
 .cpb{align-self:center;display:flex;align-items:center;gap:6px;background:rgba(48,164,108,.12);color:#1f7a4d;border-radius:14px;padding:7px 14px;font-size:14px;font-weight:600;margin:12px 0 2px;text-align:center}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .cpb{background:rgba(95,208,154,.14);color:#5fd09a}}
 :root[data-theme=dark] .cpb{background:rgba(95,208,154,.14);color:#5fd09a}
+#fchat #rest{position:static;transform:none;width:auto;flex:none;margin:6px 0 8px;box-shadow:none;border:1px solid var(--line)}
+#fchat.cslim #rest{margin:4px 0;border-radius:12px}#fchat.cslim .rbar{height:3px}#fchat.cslim .rrow2{padding:2px 4px 2px 12px}#fchat.cslim .rrow2>div{display:flex;align-items:baseline;gap:8px}#fchat.cslim .rrow2 small{order:2;flex:1;min-width:0}#fchat.cslim .rrow2 b{font-size:18px}
 .csend{display:flex;gap:8px;align-items:flex-end;flex:none;padding:8px 0 6px;border-top:1px solid var(--line)}
 #v-friends .csend textarea.cin{flex:1;min-width:0;box-sizing:border-box;height:44px;min-height:44px;max-height:140px;resize:none;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:16px;line-height:1.35;padding:10px 16px}
 #v-friends .csend textarea.cin:focus{border-color:var(--acc);outline:none}
@@ -1027,10 +1029,10 @@ function JJcall(f,a){try{if(window.JJ&&typeof window.JJ[f]==='function')window.J
 function beepInit(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}}
 function beep(){try{if(!AC)return;for(const t of[0,.3,.6]){const o=AC.createOscillator(),g=AC.createGain(),c=AC.currentTime+t;o.frequency.value=880;g.gain.setValueAtTime(.0001,c);g.gain.exponentialRampToValueAtTime(.35,c+.02);g.gain.exponentialRampToValueAtTime(.0001,c+.2);o.connect(g);g.connect(AC.destination);o.start(c);o.stop(c+.22)}}catch(e){}}
 const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
-function startRest(n,secs){if(!restOn())return;const t=secs||restFor(n);rest={end:Date.now()+t*1000,total:t,name:String(n||'').trim()||'Exercise',done:false};rest.native=JJret('restStart',rest.end,t,rest.name,nStyle())==='ok';beepInit();JJcall('keepAwake',true);$('#rest').hidden=false;clearInterval(restIv);restIv=setInterval(restTick,250);restTick()}
+function startRest(n,secs){if(!restOn())return;const t=secs||restFor(n);rest={end:Date.now()+t*1000,total:t,name:String(n||'').trim()||'Exercise',done:false};rest.native=JJret('restStart',rest.end,t,rest.name,nStyle())==='ok';beepInit();JJcall('keepAwake',true);$('#rest').hidden=false;restPlace();clearInterval(restIv);restIv=setInterval(restTick,250);restTick()}
 function stopRest(finished){if(rest&&rest.native&&!finished)JJret('restStop');clearInterval(restIv);rest=null;$('#rest').hidden=true;JJcall('keepAwake',false)}
 function restSync(){const raw=JJret('restState');let st=null;try{st=raw?JSON.parse(raw):null}catch(e){}
-  if(st&&st.end>Date.now()){if(!rest||rest.end!==st.end){rest={end:st.end,total:st.total||Math.round((st.end-Date.now())/1000),name:st.name||'Exercise',done:false,native:true};$('#rest').hidden=false;clearInterval(restIv);restIv=setInterval(restTick,250);restTick()}}
+  if(st&&st.end>Date.now()){if(!rest||rest.end!==st.end){rest={end:st.end,total:st.total||Math.round((st.end-Date.now())/1000),name:st.name||'Exercise',done:false,native:true};$('#rest').hidden=false;restPlace();clearInterval(restIv);restIv=setInterval(restTick,250);restTick()}}
   else if(rest&&rest.native&&!rest.done&&rest.end>Date.now())stopRest(true)}
 function restTick(){if(!rest)return;const left=Math.max(0,Math.ceil((rest.end-Date.now())/1000));
   $('#rsName').textContent=left>0?`Rest · ${rest.name}`:'Rest done — next set';$('#rsTime').textContent=left>0?mmss(left):'Go';
@@ -1985,9 +1987,9 @@ const icon=(n,c)=>`<svg class="fi ${c||''}" viewBox="0 0 24 24" aria-hidden="tru
 function ago(t){if(!t)return'never';const m=Math.round((Date.now()-t)/6e4);if(m<2)return'now';if(m<60)return m+'m ago';const h=Math.round(m/60);if(h<24)return h+'h ago';const d=Math.round(h/24);return d===1?'yesterday':d+' days ago'}
 function fHead(title,back){return `<div class="sec-h"><h2>${esc(title)}</h2>${back?`<button class="btn sm" data-fv="${back}">Back</button>`:''}</div>`}
 function renderFriends(){const v=$('#v-friends');if(!v)return;const chat=fView==='chat'&&!!SS.gid&&!SS.pending;
-  if(chat&&$('#fchat')){chatDraw();chatHead();markSeen();return}
-  v.innerHTML=friendsHtml();const mw=document.querySelector('main.wrap');if(mw)mw.classList.toggle('chatmode',chat);if(!chat)document.body.classList.remove('ckb');
-  if(chat&&$('#fchat')){cEnd=true;const i=$('#chatIn'),d=LS.get('gt-cdraft');if(d&&d.gid===SS.gid)i.value=d.t||'';chatGrow();sizeChat();markSeen()}
+  if(chat&&$('#fchat')){chatDraw();chatHead();restPlace();markSeen();return}
+  restPlace(true);v.innerHTML=friendsHtml();const mw=document.querySelector('main.wrap');if(mw)mw.classList.toggle('chatmode',chat);if(!chat)document.body.classList.remove('ckb');
+  if(chat&&$('#fchat')){cEnd=true;const i=$('#chatIn'),d=LS.get('gt-cdraft');if(d&&d.gid===SS.gid)i.value=d.t||'';restPlace();chatGrow();sizeChat();markSeen()}
   if(fView==='settings'||fView==='manage'||(!SS.gid&&SS.pending))fillCodes()}
 async function fillCodes(){for(const el of document.querySelectorAll('[data-sc]')){const m=el.dataset.sc==='me'?{pub:SS.keys&&SS.keys.pub}:(fx.members.find(x=>x._id===el.dataset.sc)||fx.reqs.find(x=>x._id===el.dataset.sc));if(m&&m.pub)el.textContent=await secCode(m.pub)}}
 function friendsHtml(){const err=fx.err?`<p class="ferr" role="alert">${esc(fx.err)}</p>`:'';
@@ -2036,7 +2038,12 @@ function chatDraw(toEnd){const c=$('#chatList');if(!c)return;const h=chatList();
   if(cEnd||toEnd){cEnd=true;cBottom();$('#cnew').hidden=true}}
 document.addEventListener('scroll',e=>{const c=e.target;if(!c||c.id!=='chatList')return;cEnd=c.scrollHeight-c.scrollTop-c.clientHeight<40;if(cEnd)$('#cnew').hidden=true},true);
 function chatGrow(){const i=$('#chatIn');if(!i)return;i.style.height='auto';i.style.height=Math.min(140,Math.max(44,i.scrollHeight+2))+'px';i.style.overflowY=i.scrollHeight>140?'auto':'hidden';if(cEnd)cBottom()}
-function chatLeave(){document.body.classList.remove('ckb');const m=document.querySelector('main.wrap');if(m)m.classList.remove('chatmode')}
+/* In the chat the rest timer sits above the message box, inside the layout, so it never covers what you're typing or
+   reading. Everywhere else it floats above the tab bar. It's moved rather than copied, and moved out before a redraw. */
+const restNext=$('#rest').nextElementSibling;
+function restPlace(out){const r=$('#rest'),f=!out&&cOpen()&&$('#fSend');
+  if(f){if(r.nextElementSibling!==f)f.before(r);if(cEnd)cBottom()}else if(r.parentNode!==document.body)document.body.insertBefore(r,restNext)}
+function chatLeave(){restPlace(true);document.body.classList.remove('ckb');const m=document.querySelector('main.wrap');if(m)m.classList.remove('chatmode')}
 function chatList(){const ids=new Set(fx.msgs.map(m=>m.id)),ms=fx.msgs.concat(cOut.filter(m=>!ids.has(m.id)).map(m=>({id:m.id,t:'msg',x:m.x,from:SS.uid,at:m.at,st:m.st})));if(!ms.length)return`<p class="cempty">${esc(L('emptyChat'))}</p>`;
   const dayLabel=dk=>dk===today()?'Today':dk===addDays(today(),-1)?'Yesterday':fmtD(dk,{weekday:'short',day:'numeric',month:'short'});
   const same=(a,b)=>a&&b&&a.t==='msg'&&b.t==='msg'&&a.from===b.from&&(a.st||'')===(b.st||'')&&ymd(new Date(a.at))===ymd(new Date(b.at))&&Math.abs(b.at-a.at)<10*6e4;
@@ -2055,14 +2062,14 @@ function sizeChat(){const box=$('#fchat');if(!box)return;const vv=window.visualV
   document.body.classList.toggle('ckb',kb);
   if(kb){box.style.top=Math.max(0,Math.round(vv?vv.offsetTop:0))+'px';box.style.height=Math.round(H)+'px'}
   else{box.style.top='';const nav=document.querySelector('nav');box.style.height=Math.max(150,innerHeight-(box.getBoundingClientRect().top+scrollY)-(nav?nav.offsetHeight:0)-6)+'px'}
-  if(cEnd)cBottom()}
+  box.classList.toggle('cslim',box.offsetHeight<400);if(cEnd)cBottom()}
 const cOpen=()=>view==='friends'&&fView==='chat'&&!!$('#fchat');
 addEventListener('resize',()=>{if(cOpen())sizeChat()});
 if(window.visualViewport)for(const e of['resize','scroll'])visualViewport.addEventListener(e,()=>{if(cOpen())sizeChat()});
 document.addEventListener('focusin',e=>{if(e.target.id==='chatIn')setTimeout(()=>{if(cOpen())sizeChat()},60)});
 document.addEventListener('focusout',e=>{if(e.target.id==='chatIn')setTimeout(()=>{if(cOpen()){sizeChat();if(!document.body.classList.contains('ckb'))scrollTo(0,0)}},60)});
-/* tapping Send keeps the keyboard open */
-document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest('.csbtn'))e.preventDefault()});
+/* tapping Send, or the rest timer above it, keeps the keyboard open */
+document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest('.csbtn,#fchat #rest'))e.preventDefault()});
 document.addEventListener('input',e=>{if(e.target.id==='chatIn'){LS.set('gt-cdraft',e.target.value?{gid:SS.gid,t:e.target.value}:null);chatGrow()}});
 document.addEventListener('keydown',e=>{if(e.target.id==='chatIn'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();chatSend()}});
 function chatSend(){const i=$('#chatIn'),t=i?i.value.trim():'';if(!t)return;i.value='';LS.set('gt-cdraft',null);chatGrow();cQueue(t.slice(0,1000))}
