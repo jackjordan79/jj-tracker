@@ -855,12 +855,14 @@ function musclesOf(n){const c=XM[key(n)];if(c&&Object.keys(c).length)return{...c
   if(/deadlift|rack pull/.test(k)){add('Glutes',.5);add('Hamstrings',.5)}
   return m}
 function daysAgo(d){return Math.round((parseD(today())-parseD(d))/864e5)}
-function weekly(){const v={};for(const w of D.w){const a=daysAgo(w.date);if(a<0||a>6)continue;for(const e of w.ex||[]){const m=musclesOf(e.n);if(!m)continue;const c=e.s.filter(x=>num(x.r)>0).reduce((a,x)=>a+(x.dr?.5:1),0);for(const k in m)v[k]=(v[k]||0)+c*m[k]}}return v}
+/* This calendar week, Monday to Sunday, matching the This week card. */
+function weekly(){const v={},from=monday(today()),to=addDays(from,6);for(const w of D.w){if(w.date<from||w.date>to)continue;for(const e of w.ex||[]){const m=musclesOf(e.n);if(!m)continue;const c=e.s.filter(x=>num(x.r)>0).reduce((a,x)=>a+(x.dr?.5:1),0);for(const k in m)v[k]=(v[k]||0)+c*m[k]}}return v}
+const wkTxt=()=>{const a=monday(today()),f=d=>fmtD(d,{weekday:'short',day:'numeric',month:'short'});return `${f(a)} – ${f(addDays(a,6))}`};
 function volCard(){const v=weekly(),rows=MAIN_MUS.concat(['Glutes','Calves','Core'].filter(m=>v[m]>0));
-  return `<div class="card" style="margin-bottom:18px"><div class="ph"><div><h3>Weekly sets per muscle</h3><p>Last 7 days · aim for 10–20 hard sets per muscle</p></div></div>
+  return `<div class="card" style="margin-bottom:18px"><div class="ph"><div><h3>Weekly sets per muscle</h3><p>${wkTxt()} · aim for 10–20</p></div></div>
   <div class="vkey"><span><i class="vlo"></i>Under 10</span><span><i class="vok"></i>10–20</span><span><i class="vhi"></i>Over 20</span></div>
   ${rows.map(m=>{const x=Math.round((v[m]||0)*10)/10,st=x<10?'lo':x<=20?'ok':'hi';return `<div class="vr ${st}"><span>${m}</span><div class="vb"><i style="width:${Math.min(100,x/25*100)}%"></i><em style="left:40%"></em><em style="left:80%"></em></div><b>${kg(x)}</b></div>`}).join('')}
-  ${(()=>{const miss=[];for(const w of D.w){const a=daysAgo(w.date);if(a<0||a>6)continue;for(const e of w.ex||[])if(needsMus(e.n)&&!miss.some(x=>key(x)===key(e.n)))miss.push(e.n.trim())}
+  ${(()=>{const miss=[],from=monday(today()),to=addDays(from,6);for(const w of D.w){if(w.date<from||w.date>to)continue;for(const e of w.ex||[])if(needsMus(e.n)&&!miss.some(x=>key(x)===key(e.n)))miss.push(e.n.trim())}
     return miss.length?`<p class="vmiss"><b>Not counted yet:</b> ${miss.map(n=>`<button class="lk" data-musset="${esc(n)}">${esc(n)}</button>`).join(', ')}. Tap one to choose its muscles.</p>`:''})()}
   <details class="volh"><summary>How sets are counted</summary><p>Compound lifts count as half a set for the muscles that assist, such as rows for biceps. Each drop set counts as half a set. Exercises you’ve added yourself count once you choose their muscles.</p></details></div>`}
 /* This week: which days you trained, and how many weeks in a row you've trained at all. */
@@ -871,10 +873,10 @@ function weekCard(){const W=monday(today()),ds=new Set(D.w.map(w=>w.date)),days=
   <p class="mute hn">${[k>1?`${k} weeks in a row`:'',`${pl(mc,'session')} this month`,`${D.w.length.toLocaleString('en-GB')} in total`].filter(Boolean).join(' · ')}</p></div>`}
 /* The muscles furthest from 10 sets, with an exercise you already do for each. */
 const TOP_EX={Chest:'Bench press',Back:'Lat pulldown',Shoulders:'Lateral raise',Biceps:'Dumbbell curl',Triceps:'Tricep pushdown',Quads:'Leg press',Hamstrings:'Seated leg curl'};
-function topUpCard(){const v=weekly(),card=b=>`<div class="card hc" id="hTop"><div class="hh"><h3>Muscles to top up</h3></div>${b}</div>`;if(!MAIN_MUS.some(m=>v[m]>0))return card('<p class="mute hn">Nothing counted in the last 7 days, so every muscle is due.</p>');
+function topUpCard(){const v=weekly(),card=b=>`<div class="card hc" id="hTop"><div class="hh"><h3>Muscles to top up</h3></div>${b}</div>`;if(!MAIN_MUS.some(m=>v[m]>0))return card('<p class="mute hn">Nothing counted yet this week, so every muscle is due.</p>');
   const own=m=>{for(const w of sorted()){if(daysAgo(w.date)>60)break;for(const e of w.ex||[]){const x=musclesOf(e.n);if(x&&x[m]===1)return e.n.trim()}}return TOP_EX[m]};
   const s=MAIN_MUS.map(m=>({m,s:Math.round((10-(v[m]||0))*10)/10})).filter(x=>x.s>=.5).sort((a,b)=>b.s-a.s);if(!s.length)return card('<p class="mute hn">Every main muscle has had 10 or more sets in the last 7 days.</p>');
-  return card(s.slice(0,3).map(x=>`<div class="hr"><span>${x.m} <small>· ${kg(x.s)} set${x.s===1?'':'s'} short</small></span><small>${esc(own(x.m))}</small></div>`).join('')+`<p class="mute hn" style="margin-top:8px">To reach 10 sets each over the last 7 days${s.length>3?`. ${s.length-3} other${s.length===4?' is':'s are'} under 10 too`:''}.</p>`)}
+  return card(s.slice(0,3).map(x=>`<div class="hr"><span>${x.m} <small>· ${kg(x.s)} set${x.s===1?'':'s'} short</small></span><small>${esc(own(x.m))}</small></div>`).join('')+`<p class="mute hn" style="margin-top:8px">To reach 10 sets each by Sunday${s.length>3?`. ${s.length-3} other${s.length===4?' is':'s are'} under 10 too`:''}.</p>`)}
 /* Your newest personal bests, one per exercise. Beating an earlier best counts; a first go doesn't. */
 function lateBests(n){const out=[],seen=new Set();let i=0;for(const w of sorted()){if(++i>60||out.length>=n)break;for(const e of w.ex||[]){const id=key(e.n)+'~'+setupKey(e);if(seen.has(id)||out.length>=n||!newBest(w,e))continue;seen.add(id);
     const b=e.s.filter(x=>num(x.r)>0).reduce((a,x)=>!a||num(x.w)>num(a.w)||(num(x.w)===num(a.w)&&num(x.r)>num(a.r))?x:a,null);out.push({id,n:e.n.trim(),txt:setupTxt(e),s:setTxt({w:b.w,r:b.r}),d:w.date})}}return out}
